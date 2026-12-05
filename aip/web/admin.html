@@ -572,6 +572,53 @@ function toast(msg, bad=false) {
 const tag = (label) => `<span class="tag ${esc(label)}">${esc(label)}</span>`;
 const fmtTime = (s) => s ? s.replace("T", " ").replace(/\.\d+Z$/, "") : "-";
 
+// ---------------------------------------------------------------- UI 组件层
+// 页面只负责「取数 + 拼行」，框架性标记一律走这里。好处不是少写几行，而是：
+// 要统一改一处（表头语义、空态文案、分页条、筛选条）时，不用再翻 14 个页面各改一遍。
+// 组件必须产出与手写标记完全一致的 HTML —— 快照测试（scripts/web_snapshot.mjs）守着这条。
+const ui = {
+  /** 表格：caption + 表头 + 行体。heads 为纯文本数组；rows 为已拼好的 <tr>。 */
+  table(caption, heads, rows) {
+    return `<table><caption class="sr-only">${caption}</caption>`
+      + `<thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead>`
+      + `<tbody>${rows}</tbody></table>`;
+  },
+  /** 空态：text 可含 HTML（如 <b>下一步</b>）。 */
+  empty(text) {
+    return `<div class="empty">${text}</div>`;
+  },
+  /** 筛选条：children 为已拼好的控件 HTML。 */
+  filterBar(children) {
+    return `<div class="filterbar">${children}</div>`;
+  },
+  /** 分页条：page 从 0 开始（"第 n / m 页 · 共 k 条"）。 */
+  pager(prevId, nextId, page, pages, total) {
+    return `<div class="row" style="margin-top:10px;align-items:center">`
+      + `<button class="ghost" id="${prevId}" ${page === 0 ? "disabled" : ""}>上一页</button>`
+      + `<span class="muted" style="flex:1;text-align:center">第 ${page + 1} / ${pages} 页 · 共 ${total} 条</span>`
+      + `<button class="ghost" id="${nextId}" ${page + 1 >= pages ? "disabled" : ""}>下一页</button>`
+      + `</div>`;
+  },
+};
+
+/** 安全挂点击：元素不在时留日志，而不是抛 "Cannot set properties of null"。 */
+function on(id, handler) {
+  const el = $(id);
+  if (!el) {
+    console.warn(`[admin] 缺少元素 #${id}，事件未绑定`);
+    return null;
+  }
+  el.onclick = handler;
+  return el;
+}
+
+/** 安全批量挂事件，返回实际绑定的数量（0 说明选择器与模板已经对不上）。 */
+function onAll(selector, handler) {
+  const list = document.querySelectorAll(selector);
+  list.forEach(handler);
+  return list.length;
+}
+
 const ACTIONS = {
   "version.status": "版本状态变更", "binding.create": "绑定模型", "binding.unbind": "解除绑定",
   "config.create": "保存 ROI", "threshold.create": "保存阈值",
@@ -1559,32 +1606,7 @@ async function renderFeedback() {
   const s = data.summary || {};
   const badge = (st, text) => `<span class="tag ${st === "open" ? "candidate" : st === "accepted" ? "ok" : "ng"}">${text}</span>`;
 
-  $("view").innerHTML = `
-    <section>
-      <h2>误判上报 <span class="pill">待处理 ${s.open || 0}</span>
-        <span class="pill">已接受 ${s.accepted || 0}</span>
-        <span class="pill">已驳回 ${s.rejected || 0}</span>
-        <span style="margin-left:auto"><a class="ghost" href="#/quality">复核队列 →</a></span></h2>
-      <p class="muted" style="margin:0 0 10px">
-        工位认为服务端判错时在这里处理。接受会改判并写审计；「接受+建判例」同时把这张图收进判例库，供后续训练。
-      </p>
-      <div class="filterbar">
-        <select id="fb_status" style="width:130px" aria-label="状态筛选">
-          <option value="open" ${feedbackState.status === "open" ? "selected" : ""}>待处理</option>
-          <option value="accepted" ${feedbackState.status === "accepted" ? "selected" : ""}>已接受</option>
-          <option value="rejected" ${feedbackState.status === "rejected" ? "selected" : ""}>已驳回</option>
-          <option value="all" ${feedbackState.status === "all" ? "selected" : ""}>全部</option>
-        </select>
-        <input id="fb_code" value="${esc(feedbackState.code)}" placeholder="编码，回车筛选" style="width:190px">
-        ${pageSizeSelect("fb_ps")}
-      </div>
-      ${data.items.length === 0 ? `<div class="empty">${feedbackState.status === "open" ? "没有待处理的误判上报。" : "没有符合条件的记录。"}</div>` : `
-      <div class="table-wrap">
-      <table><caption class="sr-only">误判上报</caption>
-        <thead><tr><th scope="col">上报时间</th><th scope="col">#</th><th scope="col">结果</th><th scope="col">编码</th>
-          <th scope="col">件号 / 批次</th><th scope="col">系统</th><th scope="col">现场结论</th><th scope="col">理由 / 备注</th>
-          <th scope="col">站点 / 上报人</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
-        <tbody>${data.items.map(f => `<tr>
+  const rows = data.items.map(f => `<tr>
           <td class="muted">${fmtTime(f.created_at)}</td>
           <td>${f.id}</td>
           <td><a href="#" data-fbshot="${f.result_id}">#${f.result_id}</a></td>
@@ -1600,24 +1622,45 @@ async function renderFeedback() {
             <button class="ghost" data-fb="accept" data-id="${f.id}" data-verdict="${esc(f.expected_verdict)}">接受改判</button>
             <button class="ghost" data-fb="accept-case" data-id="${f.id}" data-verdict="${esc(f.expected_verdict)}">接受+建判例</button>
             <button class="ghost" data-fb="reject" data-id="${f.id}">驳回</button>` : `<span class="muted">${esc(f.resolution || "-")}</span>`}</td>
-        </tr>`).join("")}</tbody></table></div>
-      <div class="row" style="margin-top:10px;align-items:center">
-        <button class="ghost" id="fbPrev" ${feedbackState.page === 0 ? "disabled" : ""}>上一页</button>
-        <span class="muted" style="flex:1;text-align:center">第 ${feedbackState.page + 1} / ${pages} 页 · 共 ${data.total} 条</span>
-        <button class="ghost" id="fbNext" ${feedbackState.page + 1 >= pages ? "disabled" : ""}>下一页</button>
-      </div>`}
+        </tr>`).join("");
+
+  $("view").innerHTML = `
+    <section>
+      <h2>误判上报 <span class="pill">待处理 ${s.open || 0}</span>
+        <span class="pill">已接受 ${s.accepted || 0}</span>
+        <span class="pill">已驳回 ${s.rejected || 0}</span>
+        <span style="margin-left:auto"><a class="ghost" href="#/quality">复核队列 →</a></span></h2>
+      <p class="muted" style="margin:0 0 10px">
+        工位认为服务端判错时在这里处理。接受会改判并写审计；「接受+建判例」同时把这张图收进判例库，供后续训练。
+      </p>
+      ${ui.filterBar(`
+        <select id="fb_status" style="width:130px" aria-label="状态筛选">
+          <option value="open" ${feedbackState.status === "open" ? "selected" : ""}>待处理</option>
+          <option value="accepted" ${feedbackState.status === "accepted" ? "selected" : ""}>已接受</option>
+          <option value="rejected" ${feedbackState.status === "rejected" ? "selected" : ""}>已驳回</option>
+          <option value="all" ${feedbackState.status === "all" ? "selected" : ""}>全部</option>
+        </select>
+        <input id="fb_code" value="${esc(feedbackState.code)}" placeholder="编码，回车筛选" style="width:190px">
+        ${pageSizeSelect("fb_ps")}`)}
+      ${data.items.length === 0 ? ui.empty(feedbackState.status === "open" ? "没有待处理的误判上报。" : "没有符合条件的记录。") : `
+      <div class="table-wrap">
+      ${ui.table("误判上报", ["上报时间", "#", "结果", "编码", "件号 / 批次", "系统", "现场结论", "理由 / 备注", "站点 / 上报人", "状态", "操作"], rows)}</div>
+      ${ui.pager("fbPrev", "fbNext", feedbackState.page, pages, data.total)}`}
     </section>`;
 
-  $("fb_status").onchange = (e) => { feedbackState.status = e.target.value; feedbackState.page = 0; renderFeedback(); };
-  $("fb_code").addEventListener("keydown", (e) => {
+  const statusSelect = $("fb_status");
+  if (statusSelect) statusSelect.onchange = (e) => { feedbackState.status = e.target.value; feedbackState.page = 0; renderFeedback(); };
+  const codeInput = $("fb_code");
+  if (codeInput) codeInput.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     feedbackState.code = e.target.value; feedbackState.page = 0; renderFeedback();
   });
-  $("fb_ps").onchange = (e) => { setListPageSize(e.target.value); feedbackState.page = 0; renderFeedback(); };
-  if ($("fbPrev")) $("fbPrev").onclick = () => { feedbackState.page = Math.max(0, feedbackState.page - 1); renderFeedback(); };
-  if ($("fbNext")) $("fbNext").onclick = () => { feedbackState.page += 1; renderFeedback(); };
+  const pageSizeEl = $("fb_ps");
+  if (pageSizeEl) pageSizeEl.onchange = (e) => { setListPageSize(e.target.value); feedbackState.page = 0; renderFeedback(); };
+  on("fbPrev", () => { feedbackState.page = Math.max(0, feedbackState.page - 1); renderFeedback(); });
+  on("fbNext", () => { feedbackState.page += 1; renderFeedback(); });
 
-  document.querySelectorAll("[data-fb]").forEach(btn => {
+  onAll("[data-fb]", btn => {
     btn.onclick = async () => {
       const action = btn.dataset.fb;
       const accept = action.startsWith("accept");
@@ -1638,7 +1681,7 @@ async function renderFeedback() {
       } catch (e) { toast(e.message, true); }
     };
   });
-  document.querySelectorAll("[data-fbshot]").forEach(a => {
+  onAll("[data-fbshot]", a => {
     a.onclick = (e) => {
       e.preventDefault();
       $("shotDlgImg").src = `/results/${a.dataset.fbshot}/image`;
@@ -1665,11 +1708,23 @@ async function renderReviewHistory() {
   const pages = Math.max(1, Math.ceil(data.total / pageSize));
   if (rhState.page >= pages) { rhState.page = pages - 1; return renderReviewHistory(); }
 
+  const rows = data.items.map(r => `<tr data-rid="${r.id}" style="cursor:pointer" title="点击查看裁片">
+          <td class="muted">${fmtTime(r.confirmed_at)}</td>
+          <td>${r.id}</td>
+          <td>${esc(r.code)}</td>
+          <td>${esc(r.part_no || "-")}</td>
+          <td class="muted">${esc(r.batch_no || "-")} / ${esc(r.station || "-")}</td>
+          <td>${Number(r.score).toFixed(3)}</td>
+          <td>${r.label === "ng" ? `<span class="tag ng">NG</span>` : r.label === "ok" ? `<span class="tag ok">OK</span>` : `<span class="tag gray">灰区</span>`}</td>
+          <td>${esc(r.confirm_note || "-")}</td>
+          <td>${esc(r.confirmed_by || "-")}</td>
+        </tr>`).join("");
+
   $("view").innerHTML = `
     <section>
       <h2>复判记录 <span class="pill">${data.total} 条</span>
         <span style="margin-left:auto"><a class="ghost" href="#/quality">返回复核队列 →</a></span></h2>
-      <div class="filterbar">
+      ${ui.filterBar(`
         <input id="rh_code" value="${esc(rhState.code)}" placeholder="编码" aria-label="按编码筛选" style="width:180px">
         <select id="rh_verdict" aria-label="按结论筛选" style="width:130px">
           <option value="">全部结论</option>
@@ -1681,27 +1736,10 @@ async function renderReviewHistory() {
         <input id="rh_until" type="date" value="${esc(rhState.until)}" aria-label="结束日期" style="width:150px">
         <button class="act" id="rh_query">查询</button>
         <button class="ghost" id="rh_reset">重置</button>
-        ${pageSizeSelect("rh_ps")}
-      </div>
-      ${data.items.length === 0 ? `<div class="empty">没有符合条件的复判记录。</div>` : `
-      <table><caption class="sr-only">复判记录</caption>
-        <thead><tr><th scope="col">复判时间</th><th scope="col">#</th><th scope="col">编码</th><th scope="col">件号</th><th scope="col">批次 / 工位</th><th scope="col">分数</th><th scope="col">结论</th><th scope="col">理由</th><th scope="col">复核人</th></tr></thead>
-        <tbody>${data.items.map(r => `<tr data-rid="${r.id}" style="cursor:pointer" title="点击查看裁片">
-          <td class="muted">${fmtTime(r.confirmed_at)}</td>
-          <td>${r.id}</td>
-          <td>${esc(r.code)}</td>
-          <td>${esc(r.part_no || "-")}</td>
-          <td class="muted">${esc(r.batch_no || "-")} / ${esc(r.station || "-")}</td>
-          <td>${Number(r.score).toFixed(3)}</td>
-          <td>${r.label === "ng" ? `<span class="tag ng">NG</span>` : r.label === "ok" ? `<span class="tag ok">OK</span>` : `<span class="tag gray">灰区</span>`}</td>
-          <td>${esc(r.confirm_note || "-")}</td>
-          <td>${esc(r.confirmed_by || "-")}</td>
-        </tr>`).join("")}</tbody></table>
-      <div class="row" style="margin-top:10px;align-items:center">
-        <button class="ghost" id="rhPrev" ${rhState.page === 0 ? "disabled" : ""}>上一页</button>
-        <span class="muted" style="flex:1;text-align:center">第 ${rhState.page + 1} / ${pages} 页 · 共 ${data.total} 条</span>
-        <button class="ghost" id="rhNext" ${rhState.page + 1 >= pages ? "disabled" : ""}>下一页</button>
-      </div>`}
+        ${pageSizeSelect("rh_ps")}`)}
+      ${data.items.length === 0 ? ui.empty("没有符合条件的复判记录。") : `
+      ${ui.table("复判记录", ["复判时间", "#", "编码", "件号", "批次 / 工位", "分数", "结论", "理由", "复核人"], rows)}
+      ${ui.pager("rhPrev", "rhNext", rhState.page, pages, data.total)}`}
     </section>`;
 
   const apply = () => {
@@ -1713,14 +1751,17 @@ async function renderReviewHistory() {
     rhState.page = 0;
     renderReviewHistory();
   };
-  $("rh_query").onclick = apply;
-  $("rh_code").addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
-  $("rh_actor").addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
-  $("rh_reset").onclick = () => { rhState = { code: "", verdict: "", actor: "", since: "", until: "", page: 0 }; renderReviewHistory(); };
-  $("rh_ps").onchange = (e) => { setListPageSize(e.target.value); rhState.page = 0; renderReviewHistory(); };
-  if ($("rhPrev")) $("rhPrev").onclick = () => { rhState.page = Math.max(0, rhState.page - 1); renderReviewHistory(); };
-  if ($("rhNext")) $("rhNext").onclick = () => { rhState.page += 1; renderReviewHistory(); };
-  document.querySelectorAll("[data-rid]").forEach(tr => {
+  on("rh_query", apply);
+  const codeInput = $("rh_code");
+  if (codeInput) codeInput.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
+  const actorInput = $("rh_actor");
+  if (actorInput) actorInput.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
+  on("rh_reset", () => { rhState = { code: "", verdict: "", actor: "", since: "", until: "", page: 0 }; renderReviewHistory(); });
+  const pageSizeEl = $("rh_ps");
+  if (pageSizeEl) pageSizeEl.onchange = (e) => { setListPageSize(e.target.value); rhState.page = 0; renderReviewHistory(); };
+  on("rhPrev", () => { rhState.page = Math.max(0, rhState.page - 1); renderReviewHistory(); });
+  on("rhNext", () => { rhState.page += 1; renderReviewHistory(); });
+  onAll("[data-rid]", tr => {
     tr.onclick = () => {
       $("shotDlgImg").src = `/results/${tr.dataset.rid}/image`;
       $("shotDlgTitle").textContent = `结果 #${tr.dataset.rid}`;

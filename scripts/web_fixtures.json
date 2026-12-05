@@ -1,0 +1,1409 @@
+{
+ "/health": {
+  "status": "ok",
+  "version": "0.1.0",
+  "db": "ok",
+  "queue_depth": 0,
+  "pool": "not_started"
+ },
+ "/api/stats/today": {
+  "total": 3,
+  "ok": 1,
+  "gray": 1,
+  "ng": 1,
+  "pending_review": 2,
+  "ng_rate": 0.3333,
+  "gray_rate": 0.3333
+ },
+ "/api/overview": {
+  "codes": 2,
+  "models": 1,
+  "versions": 1,
+  "results": 3,
+  "pending_review": 2,
+  "cases": 3,
+  "stations": [
+   {
+    "name": "S1",
+    "health": "ok",
+    "last_seen_at": "2026-12-05T23:49:48.108Z",
+    "last_config_rev": null
+   }
+  ]
+ },
+ "/api/audit/recent": [
+  {
+   "id": 12,
+   "actor": "admin",
+   "action": "blind.create",
+   "entity": "blind_batch",
+   "entity_id": "1",
+   "payload": "{\"week\": \"2026-W49\", \"size\": 3}",
+   "created_at": "2026-12-05T23:49:48.186Z"
+  },
+  {
+   "id": 11,
+   "actor": "web",
+   "action": "legacy_map.upsert",
+   "entity": "legacy_model_map",
+   "entity_id": "d:\\models\\ab1.onnx",
+   "payload": "{\"code\": \"AB-1\", \"station\": \"S1\", \"zone\": \"z1\", \"active\": true}",
+   "created_at": "2026-12-05T23:49:48.178Z"
+  },
+  {
+   "id": 10,
+   "actor": "web",
+   "action": "dataset.add",
+   "entity": "dataset",
+   "entity_id": "1",
+   "payload": "{\"added\": [1, 2, 3]}",
+   "created_at": "2026-12-05T23:49:48.169Z"
+  },
+  {
+   "id": 9,
+   "actor": "web",
+   "action": "dataset.create",
+   "entity": "dataset",
+   "entity_id": "1",
+   "payload": "{\"model_id\": 1, \"family_id\": 1}",
+   "created_at": "2026-12-05T23:49:48.162Z"
+  },
+  {
+   "id": 8,
+   "actor": "admin",
+   "action": "case.create",
+   "entity": "case_item",
+   "entity_id": "3",
+   "payload": "{\"verdict\": \"ng\", \"source\": \"manual\"}",
+   "created_at": "2026-12-05T23:49:48.135Z"
+  },
+  {
+   "id": 7,
+   "actor": "admin",
+   "action": "case.create",
+   "entity": "case_item",
+   "entity_id": "2",
+   "payload": "{\"verdict\": \"ok\", \"source\": \"manual\"}",
+   "created_at": "2026-12-05T23:49:48.128Z"
+  },
+  {
+   "id": 6,
+   "actor": "admin",
+   "action": "case.create",
+   "entity": "case_item",
+   "entity_id": "1",
+   "payload": "{\"verdict\": \"ng\", \"source\": \"manual\"}",
+   "created_at": "2026-12-05T23:49:48.121Z"
+  },
+  {
+   "id": 5,
+   "actor": "web",
+   "action": "roi_zone.save",
+   "entity": "roi_zone",
+   "entity_id": "AB-1:S1:1",
+   "payload": "{\"code\": \"AB-1\", \"station\": \"S1\", \"rev\": 1, \"zones\": [{\"key\": \"z1\", \"name\": \"端面\", \"rect\": [0, 0, 140, 200]}, {\"key\": \"z2\", \"name\": \"内孔\", \"rect\": [140, 0, 280, 200]}]}",
+   "created_at": "2026-12-05T23:49:48.108Z"
+  }
+ ],
+ "/api/audit": {
+  "items": [
+   {
+    "id": 12,
+    "actor": "admin",
+    "action": "blind.create",
+    "entity": "blind_batch",
+    "entity_id": "1",
+    "payload": "{\"week\": \"2026-W49\", \"size\": 3}",
+    "created_at": "2026-12-05T23:49:48.186Z"
+   },
+   {
+    "id": 11,
+    "actor": "web",
+    "action": "legacy_map.upsert",
+    "entity": "legacy_model_map",
+    "entity_id": "d:\\models\\ab1.onnx",
+    "payload": "{\"code\": \"AB-1\", \"station\": \"S1\", \"zone\": \"z1\", \"active\": true}",
+    "created_at": "2026-12-05T23:49:48.178Z"
+   },
+   {
+    "id": 10,
+    "actor": "web",
+    "action": "dataset.add",
+    "entity": "dataset",
+    "entity_id": "1",
+    "payload": "{\"added\": [1, 2, 3]}",
+    "created_at": "2026-12-05T23:49:48.169Z"
+   },
+   {
+    "id": 9,
+    "actor": "web",
+    "action": "dataset.create",
+    "entity": "dataset",
+    "entity_id": "1",
+    "payload": "{\"model_id\": 1, \"family_id\": 1}",
+    "created_at": "2026-12-05T23:49:48.162Z"
+   },
+   {
+    "id": 8,
+    "actor": "admin",
+    "action": "case.create",
+    "entity": "case_item",
+    "entity_id": "3",
+    "payload": "{\"verdict\": \"ng\", \"source\": \"manual\"}",
+    "created_at": "2026-12-05T23:49:48.135Z"
+   },
+   {
+    "id": 7,
+    "actor": "admin",
+    "action": "case.create",
+    "entity": "case_item",
+    "entity_id": "2",
+    "payload": "{\"verdict\": \"ok\", \"source\": \"manual\"}",
+    "created_at": "2026-12-05T23:49:48.128Z"
+   },
+   {
+    "id": 6,
+    "actor": "admin",
+    "action": "case.create",
+    "entity": "case_item",
+    "entity_id": "1",
+    "payload": "{\"verdict\": \"ng\", \"source\": \"manual\"}",
+    "created_at": "2026-12-05T23:49:48.121Z"
+   },
+   {
+    "id": 5,
+    "actor": "web",
+    "action": "roi_zone.save",
+    "entity": "roi_zone",
+    "entity_id": "AB-1:S1:1",
+    "payload": "{\"code\": \"AB-1\", \"station\": \"S1\", \"rev\": 1, \"zones\": [{\"key\": \"z1\", \"name\": \"端面\", \"rect\": [0, 0, 140, 200]}, {\"key\": \"z2\", \"name\": \"内孔\", \"rect\": [140, 0, 280, 200]}]}",
+    "created_at": "2026-12-05T23:49:48.108Z"
+   },
+   {
+    "id": 4,
+    "actor": "web",
+    "action": "threshold.create",
+    "entity": "model_version",
+    "entity_id": "1",
+    "payload": "{\"rev\": 1, \"th_lo\": 0.4, \"th_hi\": 0.7, \"mode\": \"normal\", \"reason\": \"播种\"}",
+    "created_at": "2026-12-05T23:49:48.098Z"
+   },
+   {
+    "id": 3,
+    "actor": "web",
+    "action": "config.create",
+    "entity": "model_version",
+    "entity_id": "1",
+    "payload": "{\"rev\": 1, \"roi_rect\": [0, 0, 280, 400]}",
+    "created_at": "2026-12-05T23:49:48.093Z"
+   },
+   {
+    "id": 2,
+    "actor": "web",
+    "action": "binding.create",
+    "entity": "product_code",
+    "entity_id": "AB-1",
+    "payload": "{\"model_id\": 1}",
+    "created_at": "2026-12-05T23:49:48.087Z"
+   },
+   {
+    "id": 1,
+    "actor": "web",
+    "action": "version.status",
+    "entity": "model_version",
+    "entity_id": "1:1",
+    "payload": "{\"status\": \"assist\", \"bindings_updated\": 0}",
+    "created_at": "2026-12-05T23:49:48.081Z"
+   }
+  ],
+  "total": 12,
+  "limit": 20,
+  "offset": 0
+ },
+ "/api/models": [
+  {
+   "id": 1,
+   "code": "M-AB1",
+   "name": "支架检测",
+   "archived_at": null,
+   "families": [
+    "支架类"
+   ],
+   "versions": [
+    {
+     "version_no": 1,
+     "status": "assist",
+     "created_at": "2026-12-05T23:49:48.076Z",
+     "dataset_id": null,
+     "onnx_path": null,
+     "metrics": null
+    }
+   ]
+  }
+ ],
+ "/api/datasets": [
+  {
+   "id": 1,
+   "name": "D-播种",
+   "model_id": 1,
+   "status": "draft",
+   "checksum": null,
+   "frozen_at": null,
+   "created_at": "2026-12-05T23:49:48.162Z",
+   "family": "支架类",
+   "model_code": "M-AB1",
+   "count": 3,
+   "ok_count": 1,
+   "ng_count": 2,
+   "val_ok": 0,
+   "val_ng": 0
+  }
+ ],
+ "/review/queue": {
+  "summary": {
+   "total": 2,
+   "by_code": [
+    {
+     "code": "AB-1",
+     "count": 2
+    }
+   ],
+   "oldest_at": "2026-12-05T23:49:48.173Z",
+   "skipped_count": 0
+  },
+  "group_by": "part",
+  "items": [
+   {
+    "kind": "part",
+    "code": "AB-1",
+    "part_no": "P-20261206-000",
+    "batch_no": "B-20261206",
+    "count": 1,
+    "min_score": 0.82,
+    "max_score": 0.82,
+    "first_at": "2026-12-05T23:49:48.173Z",
+    "result_ids": [
+     1
+    ]
+   },
+   {
+    "kind": "part",
+    "code": "AB-1",
+    "part_no": "P-20261206-001",
+    "batch_no": "B-20261206",
+    "count": 1,
+    "min_score": 0.55,
+    "max_score": 0.55,
+    "first_at": "2026-12-05T23:49:48.173Z",
+    "result_ids": [
+     2
+    ]
+   }
+  ],
+  "limit": 50,
+  "offset": 0
+ },
+ "/api/metrics": {
+  "service": {
+   "status": "ok",
+   "version": "0.1.0",
+   "uptime_s": 0.3,
+   "db": "ok",
+   "queue_depth": 0
+  },
+  "cpu": {
+   "percent": 5.3
+  },
+  "memory": {
+   "total": 66095271936,
+   "available": 10718523392,
+   "used": 55376748544,
+   "percent": 83.8
+  },
+  "process": {
+   "rss": 73240576
+  },
+  "disk": {
+   "total": 2047286964224,
+   "used": 1150200602624,
+   "free": 897086361600,
+   "percent": 56.2
+  },
+  "gpu": [
+   {
+    "name": "NVIDIA GeForce RTX 5080",
+    "mem_total": 17094934528,
+    "mem_used": 16164847616,
+    "util": 2.0
+   }
+  ],
+  "models": {
+   "predictor": "FakePredictor",
+   "loaded": 0,
+   "note": "模型按需加载：常驻 0 个（ONNX 0 个）。未挂 ONNX 的版本退回假预测器。",
+   "items": [
+    {
+     "model_code": "M-AB1",
+     "version_no": 1,
+     "onnx_path": null,
+     "onnx_ready": false,
+     "dataset_id": null,
+     "bound_codes": 1
+    }
+   ]
+  }
+ },
+ "/api/model-cache": {
+  "items": [],
+  "count": 0,
+  "max": 4,
+  "ttl_minutes": 15,
+  "loads": 0,
+  "unloads": 0
+ },
+ "/api/codes/page": {
+  "items": [
+   {
+    "id": 1,
+    "code": "AB-1",
+    "part": "全型",
+    "seq": null,
+    "active": 1,
+    "created_at": "2026-12-05T23:49:48.059Z",
+    "archived_at": null,
+    "family_id": 1,
+    "family": "支架类"
+   },
+   {
+    "id": 2,
+    "code": "AB-2",
+    "part": null,
+    "seq": null,
+    "active": 1,
+    "created_at": "2026-12-05T23:49:48.065Z",
+    "archived_at": null,
+    "family_id": 1,
+    "family": "支架类"
+   }
+  ],
+  "total": 2,
+  "limit": 20,
+  "offset": 0
+ },
+ "/api/codes": [
+  {
+   "id": 1,
+   "code": "AB-1",
+   "part": "全型",
+   "seq": null,
+   "active": 1,
+   "created_at": "2026-12-05T23:49:48.059Z",
+   "archived_at": null,
+   "family_id": 1,
+   "family": "支架类"
+  },
+  {
+   "id": 2,
+   "code": "AB-2",
+   "part": null,
+   "seq": null,
+   "active": 1,
+   "created_at": "2026-12-05T23:49:48.065Z",
+   "archived_at": null,
+   "family_id": 1,
+   "family": "支架类"
+  }
+ ],
+ "/api/bindings": [
+  {
+   "id": 1,
+   "code": "AB-1",
+   "model_id": 1,
+   "stage": "candidate",
+   "active_from": "2026-12-05T23:49:48.087Z",
+   "active_to": null
+  }
+ ],
+ "/api/families": [
+  {
+   "id": 1,
+   "name": "支架类",
+   "note": null,
+   "created_at": "2026-12-05T23:49:48.059Z",
+   "code_count": 2
+  }
+ ],
+ "/api/families/1/models": {
+  "family_id": 1,
+  "family": "支架类",
+  "codes": [
+   {
+    "code": "AB-1",
+    "model_id": 1,
+    "model_code": "M-AB1",
+    "model_name": "支架检测"
+   },
+   {
+    "code": "AB-2",
+    "model_id": null,
+    "model_code": null,
+    "model_name": null
+   }
+  ],
+  "model_ids": [
+   1
+  ],
+  "conflict": false,
+  "note": ""
+ },
+ "/api/cases/page": {
+  "items": [
+   {
+    "id": 3,
+    "product_code_id": 1,
+    "code": "AB-1",
+    "crop_path": "<DATA>\\cases\\c2.png",
+    "verdict": "ng",
+    "reason": "划痕",
+    "adjudicator": "admin",
+    "created_at": "2026-12-05T23:49:48.135Z",
+    "sha256": "372d78b15413352615d57d755ca0dcb4f35a544d9a88fcc44e8002046bc24a74",
+    "source": "manual",
+    "result_id": null,
+    "model_version_id": null,
+    "conflict": 0,
+    "archived_at": null,
+    "part_no": "P-20261206-002",
+    "batch_no": null
+   },
+   {
+    "id": 2,
+    "product_code_id": 1,
+    "code": "AB-1",
+    "crop_path": "<DATA>\\cases\\c1.png",
+    "verdict": "ok",
+    "reason": null,
+    "adjudicator": "admin",
+    "created_at": "2026-12-05T23:49:48.128Z",
+    "sha256": "a9ba6e810505646765f704e771354f886b84b15a800c58d51e1c33aea086c622",
+    "source": "manual",
+    "result_id": null,
+    "model_version_id": null,
+    "conflict": 0,
+    "archived_at": null,
+    "part_no": "P-20261206-001",
+    "batch_no": null
+   },
+   {
+    "id": 1,
+    "product_code_id": 1,
+    "code": "AB-1",
+    "crop_path": "<DATA>\\cases\\c0.png",
+    "verdict": "ng",
+    "reason": "划痕",
+    "adjudicator": "admin",
+    "created_at": "2026-12-05T23:49:48.121Z",
+    "sha256": "cc740e006a605c2e661046bb8389da4620bccb17e78f257bb8e34bc632973780",
+    "source": "manual",
+    "result_id": null,
+    "model_version_id": null,
+    "conflict": 0,
+    "archived_at": null,
+    "part_no": "P-20261206-000",
+    "batch_no": null
+   }
+  ],
+  "total": 3,
+  "limit": 20,
+  "offset": 0
+ },
+ "/api/cases/conflicts": [],
+ "/api/cases": [
+  {
+   "id": 3,
+   "product_code_id": 1,
+   "code": "AB-1",
+   "crop_path": "<DATA>\\cases\\c2.png",
+   "verdict": "ng",
+   "reason": "划痕",
+   "adjudicator": "admin",
+   "created_at": "2026-12-05T23:49:48.135Z",
+   "sha256": "372d78b15413352615d57d755ca0dcb4f35a544d9a88fcc44e8002046bc24a74",
+   "source": "manual",
+   "result_id": null,
+   "model_version_id": null,
+   "conflict": 0,
+   "archived_at": null,
+   "part_no": "P-20261206-002",
+   "batch_no": null
+  },
+  {
+   "id": 2,
+   "product_code_id": 1,
+   "code": "AB-1",
+   "crop_path": "<DATA>\\cases\\c1.png",
+   "verdict": "ok",
+   "reason": null,
+   "adjudicator": "admin",
+   "created_at": "2026-12-05T23:49:48.128Z",
+   "sha256": "a9ba6e810505646765f704e771354f886b84b15a800c58d51e1c33aea086c622",
+   "source": "manual",
+   "result_id": null,
+   "model_version_id": null,
+   "conflict": 0,
+   "archived_at": null,
+   "part_no": "P-20261206-001",
+   "batch_no": null
+  },
+  {
+   "id": 1,
+   "product_code_id": 1,
+   "code": "AB-1",
+   "crop_path": "<DATA>\\cases\\c0.png",
+   "verdict": "ng",
+   "reason": "划痕",
+   "adjudicator": "admin",
+   "created_at": "2026-12-05T23:49:48.121Z",
+   "sha256": "cc740e006a605c2e661046bb8389da4620bccb17e78f257bb8e34bc632973780",
+   "source": "manual",
+   "result_id": null,
+   "model_version_id": null,
+   "conflict": 0,
+   "archived_at": null,
+   "part_no": "P-20261206-000",
+   "batch_no": null
+  }
+ ],
+ "/api/codes/AB-1/detail": {
+  "code": "AB-1",
+  "family": "支架类",
+  "part": "全型",
+  "active": true,
+  "created_at": "2026-12-05T23:49:48.059Z",
+  "binding": {
+   "model_id": 1,
+   "model_code": "M-AB1",
+   "model_name": "支架检测",
+   "stage": "candidate",
+   "since": "2026-12-05T23:49:48.087Z"
+  },
+  "version": {
+   "id": 1,
+   "version_no": 1,
+   "status": "assist"
+  },
+  "draft_version": null,
+  "config": {
+   "rev": 1,
+   "roi_rect": [
+    0,
+    0,
+    280,
+    400
+   ]
+  },
+  "config_history": [
+   {
+    "rev": 1,
+    "roi_rect": [
+     0,
+     0,
+     280,
+     400
+    ],
+    "created_at": "2026-12-05T23:49:48.093Z"
+   }
+  ],
+  "threshold_history": [
+   {
+    "rev": 1,
+    "roi_rev": 1,
+    "th_lo": 0.4,
+    "th_hi": 0.7,
+    "mode": "normal",
+    "reason": "播种",
+    "created_at": "2026-12-05T23:49:48.098Z"
+   }
+  ],
+  "threshold": {
+   "rev": 1,
+   "th_lo": 0.4,
+   "th_hi": 0.7,
+   "mode": "normal"
+  },
+  "recent_results": [
+   {
+    "id": 3,
+    "score": 0.12,
+    "label": "ok",
+    "confirmed_by": null,
+    "created_at": "2026-12-05T23:49:48.173Z"
+   },
+   {
+    "id": 2,
+    "score": 0.55,
+    "label": "gray",
+    "confirmed_by": null,
+    "created_at": "2026-12-05T23:49:48.173Z"
+   },
+   {
+    "id": 1,
+    "score": 0.82,
+    "label": "ng",
+    "confirmed_by": null,
+    "created_at": "2026-12-05T23:49:48.173Z"
+   }
+  ],
+  "case_count": 3
+ },
+ "/api/codes/AB-1/timeline": [
+  {
+   "at": "2026-12-05T23:49:48.098Z",
+   "kind": "threshold",
+   "title": "阈值 0.40 / 0.70",
+   "detail": ""
+  },
+  {
+   "at": "2026-12-05T23:49:48.093Z",
+   "kind": "config",
+   "title": "ROI rev 1",
+   "detail": ""
+  },
+  {
+   "at": "2026-12-05T23:49:48.087Z",
+   "kind": "binding",
+   "title": "绑定到模型 M-AB1（candidate）",
+   "detail": "当前生效"
+  },
+  {
+   "at": "2026-12-05T23:49:48.076Z",
+   "kind": "version",
+   "title": "版本 v1 状态 assist",
+   "detail": ""
+  }
+ ],
+ "/api/codes/AB-1/roi-zone-sets": [
+  {
+   "station_id": 1,
+   "station": "S1",
+   "rev": 1,
+   "updated_by": "web",
+   "updated_at": "2026-12-05T23:49:48.108Z",
+   "zones": [
+    {
+     "id": 1,
+     "key": "z1",
+     "name": "端面",
+     "rect": [
+      0,
+      0,
+      140,
+      200
+     ],
+     "sort": 0
+    },
+    {
+     "id": 2,
+     "key": "z2",
+     "name": "内孔",
+     "rect": [
+      140,
+      0,
+      280,
+      200
+     ],
+     "sort": 1
+    }
+   ]
+  }
+ ],
+ "/api/settings": [
+  {
+   "key": "sampling.weekly_target",
+   "group": "抽样",
+   "label": "每周抽检量（件）",
+   "kind": "int",
+   "description": "盲判批次的抽样数",
+   "default": 300,
+   "value": 300,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 5000
+  },
+  {
+   "key": "sampling.min_ng",
+   "group": "抽样",
+   "label": "判定所需最小 NG 数",
+   "kind": "int",
+   "description": "人判 NG 少于此数时只能判不可判定",
+   "default": 20,
+   "value": 20,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 500
+  },
+  {
+   "key": "sampling.extend_weeks",
+   "group": "抽样",
+   "label": "样本不足时延长周数",
+   "kind": "int",
+   "description": "延长后仍不足则走低置信结项",
+   "default": 8,
+   "value": 8,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 4,
+   "maximum": 26
+  },
+  {
+   "key": "judge.gray_rate_max",
+   "group": "判定",
+   "label": "灰区率上限",
+   "kind": "float",
+   "description": "超过则提示检查光源或阈值",
+   "default": 0.1,
+   "value": 0.1,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0.0,
+   "maximum": 1.0
+  },
+  {
+   "key": "judge.overkill_max",
+   "group": "判定",
+   "label": "过杀率上限",
+   "kind": "float",
+   "description": "发布门槛的一部分",
+   "default": 0.05,
+   "value": 0.05,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0.0,
+   "maximum": 1.0
+  },
+  {
+   "key": "judge.overkill_delta_pp",
+   "group": "判定",
+   "label": "过杀率允许增量（百分点）",
+   "kind": "float",
+   "description": "相对在用版本",
+   "default": 2.0,
+   "value": 2.0,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0.0,
+   "maximum": 20.0
+  },
+  {
+   "key": "train.window_start",
+   "group": "训练",
+   "label": "夜间窗口开始",
+   "kind": "time",
+   "description": "HH:MM",
+   "default": "01:00",
+   "value": "01:00",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "train.window_end",
+   "group": "训练",
+   "label": "夜间窗口结束",
+   "kind": "time",
+   "description": "HH:MM",
+   "default": "05:00",
+   "value": "05:00",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "train.max_minutes",
+   "group": "训练",
+   "label": "单次训练最长（分钟）",
+   "kind": "int",
+   "description": "超时视为失败",
+   "default": 240,
+   "value": 240,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 10,
+   "maximum": 720
+  },
+  {
+   "key": "retention.crop_days",
+   "group": "存储",
+   "label": "判定裁片保留天数",
+   "kind": "int",
+   "description": "判例与待复核证据不受此限制",
+   "default": 30,
+   "value": 30,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 3650
+  },
+  {
+   "key": "retention.smoke_days",
+   "group": "存储",
+   "label": "冒烟图保留天数",
+   "kind": "int",
+   "description": "试判图只用于核对，可短保留",
+   "default": 7,
+   "value": 7,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 365
+  },
+  {
+   "key": "audit.retention_days",
+   "group": "存储",
+   "label": "审计保留天数",
+   "kind": "int",
+   "description": "超过该天数的审计记录可归档为 CSV 后删除；最少 30 天",
+   "default": 180,
+   "value": 180,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 30,
+   "maximum": 3650
+  },
+  {
+   "key": "maintenance.auto_hour",
+   "group": "存储",
+   "label": "每日维护时间（UTC 小时）",
+   "kind": "int",
+   "description": "自动归档/清理在每天该小时执行；0-23",
+   "default": 3,
+   "value": 3,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0,
+   "maximum": 23
+  },
+  {
+   "key": "maintenance.auto_audit",
+   "group": "存储",
+   "label": "自动归档审计",
+   "kind": "bool",
+   "description": "开启后每天把超过 audit.retention_days 的审计导出 CSV 并删除",
+   "default": false,
+   "value": false,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "maintenance.auto_retention",
+   "group": "存储",
+   "label": "自动清理过期证据",
+   "kind": "bool",
+   "description": "开启后每天按 retention.* 清理裁片与冒烟图（判例引用不删）",
+   "default": false,
+   "value": false,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "infer.require_part_no",
+   "group": "接入",
+   "label": "必须带件号",
+   "kind": "bool",
+   "description": "开启后未带 part_no 的请求会被拒绝（追溯要求）",
+   "default": false,
+   "value": false,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "infer.require_batch_no",
+   "group": "接入",
+   "label": "必须带批次",
+   "kind": "bool",
+   "description": "开启后未带 batch_no 的请求会被拒绝（按批统计要求）",
+   "default": false,
+   "value": false,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "infer.crop_size_tolerance",
+   "group": "接入",
+   "label": "裁片与 ROI 尺寸容差（px）",
+   "kind": "int",
+   "description": "裁片宽高与 ROI 宽高偏差超过该值则拒绝；0=关闭",
+   "default": 8,
+   "value": 8,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0,
+   "maximum": 200
+  },
+  {
+   "key": "station.token",
+   "group": "接入",
+   "label": "站位接入令牌",
+   "kind": "str",
+   "description": "非空时 /infer 与 /station/* 必须带 X-Station-Token",
+   "default": "",
+   "value": "",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "ui.panel_enabled",
+   "group": "接入",
+   "label": "开放工位面板",
+   "kind": "bool",
+   "description": "生产环境可关闭 /panel（测试页），关闭后访问返回 404",
+   "default": true,
+   "value": true,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "legacy.enabled",
+   "group": "接入",
+   "label": "启用旧协议兼容接口",
+   "kind": "bool",
+   "description": "开启后监听 legacy.tcp_port / legacy.ws_port，供 NocodeRoi 等旧客户端直连",
+   "default": false,
+   "value": false,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "legacy.bind",
+   "group": "接入",
+   "label": "旧协议监听地址",
+   "kind": "str",
+   "description": "只对产线网段开放时填本机产线网卡 IP；0.0.0.0 表示所有网卡",
+   "default": "0.0.0.0",
+   "value": "0.0.0.0",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "legacy.tcp_port",
+   "group": "接入",
+   "label": "旧协议 TCP 端口",
+   "kind": "int",
+   "description": "旧客户端 DetectionServer 默认 9000；0 = 不监听 TCP",
+   "default": 9000,
+   "value": 9000,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0,
+   "maximum": 65535
+  },
+  {
+   "key": "legacy.ws_port",
+   "group": "接入",
+   "label": "旧协议 WebSocket 端口",
+   "kind": "int",
+   "description": "旧客户端选 WebSocket 时使用；0 = 不监听 WebSocket",
+   "default": 9001,
+   "value": 9001,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0,
+   "maximum": 65535
+  },
+  {
+   "key": "legacy.tcp_framing",
+   "group": "接入",
+   "label": "旧协议 TCP 分帧",
+   "kind": "str",
+   "description": "Newline / Crlf / Nul / Length32 / Custom；必须与客户端一致",
+   "default": "Newline",
+   "value": "Newline",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "legacy.tcp_delimiter",
+   "group": "接入",
+   "label": "旧协议自定义分隔符",
+   "kind": "str",
+   "description": "仅 framing=Custom 生效；支持 \\r \\n \\0 与 \\xNN 转义",
+   "default": "\\n",
+   "value": "\\n",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "legacy.allowed_roots",
+   "group": "接入",
+   "label": "旧协议允许读取的目录",
+   "kind": "list",
+   "description": "空 = 全部拒绝（安全默认）；填旧客户端裁剪图目录，客户端与平台需都能访问",
+   "default": [],
+   "value": [],
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "legacy.max_image_mb",
+   "group": "接入",
+   "label": "旧协议单图上限（MB）",
+   "kind": "int",
+   "description": "超过则拒绝，防止误传大图撑爆内存",
+   "default": 32,
+   "value": 32,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 512
+  },
+  {
+   "key": "serving.cache_ttl_min",
+   "group": "服务",
+   "label": "模型空闲回收（分钟）",
+   "kind": "int",
+   "description": "站位无请求超过该时长即释放引用；无引用后卸载模型",
+   "default": 15,
+   "value": 15,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 1440
+  },
+  {
+   "key": "serving.cache_max",
+   "group": "服务",
+   "label": "同时常驻模型上限",
+   "kind": "int",
+   "description": "超过时优先卸载无引用且最久未用的模型",
+   "default": 4,
+   "value": 4,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 1,
+   "maximum": 16
+  },
+  {
+   "key": "infer.onnx_input_range",
+   "group": "接入",
+   "label": "ONNX 输入范围",
+   "kind": "str",
+   "description": "pm1=[-1,1]（anomalib 导出默认）；unit=[0,1]；需与导出时的预处理一致",
+   "default": "pm1",
+   "value": "pm1",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "infer.onnx_aggregate",
+   "group": "接入",
+   "label": "ONNX 分数聚合",
+   "kind": "str",
+   "description": "max=取异常峰值；mean=取均值",
+   "default": "max",
+   "value": "max",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "gate.min_side",
+   "group": "守门",
+   "label": "裁片最小边长（px）",
+   "kind": "int",
+   "description": "低于则拒绝",
+   "default": 32,
+   "value": 32,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 8,
+   "maximum": 2048
+  },
+  {
+   "key": "gate.min_brightness",
+   "group": "守门",
+   "label": "亮度下限",
+   "kind": "float",
+   "description": "0–255",
+   "default": 10.0,
+   "value": 10.0,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0.0,
+   "maximum": 255.0
+  },
+  {
+   "key": "gate.max_brightness",
+   "group": "守门",
+   "label": "亮度上限",
+   "kind": "float",
+   "description": "0–255",
+   "default": 245.0,
+   "value": 245.0,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0.0,
+   "maximum": 255.0
+  },
+  {
+   "key": "gate.min_contrast",
+   "group": "守门",
+   "label": "对比度下限（标准差）",
+   "kind": "float",
+   "description": "低于则视为无纹理",
+   "default": 5.0,
+   "value": 5.0,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": 0.0,
+   "maximum": 128.0
+  },
+  {
+   "key": "review.show_references_default",
+   "group": "复核",
+   "label": "默认显示参考样例",
+   "kind": "bool",
+   "description": "关掉后复核页默认折叠，需手动展开",
+   "default": true,
+   "value": true,
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "review.gray_route",
+   "group": "复核",
+   "label": "灰区处理方式",
+   "kind": "str",
+   "description": "queue=进待复核并提示人工；stop=直接拦停，等人工放行",
+   "default": "queue",
+   "value": "queue",
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  },
+  {
+   "key": "reasons.list",
+   "group": "理由预设",
+   "label": "改判理由",
+   "kind": "list",
+   "description": "逐个添加，最多 10 条",
+   "default": [
+    "划痕",
+    "脏污",
+    "压伤",
+    "误报",
+    "其他"
+   ],
+   "value": [
+    "划痕",
+    "脏污",
+    "压伤",
+    "误报",
+    "其他"
+   ],
+   "updated_by": null,
+   "updated_at": null,
+   "minimum": null,
+   "maximum": null
+  }
+ ],
+ "/review/history": {
+  "items": [],
+  "total": 0,
+  "limit": 20,
+  "offset": 0
+ },
+ "/review/skipped": {
+  "count": 0,
+  "items": []
+ },
+ "/api/feedback": {
+  "items": [
+   {
+    "id": 1,
+    "result_id": 1,
+    "expected_verdict": "ok",
+    "reason_code": null,
+    "note": "现场复判 OK",
+    "status": "open",
+    "station": null,
+    "reported_by": null,
+    "handled_by": null,
+    "handled_at": null,
+    "resolution": null,
+    "created_at": "2026-12-05T23:49:48.173Z",
+    "score": 0.82,
+    "system_label": "ng",
+    "review_status": "pending",
+    "code": "AB-1",
+    "part_no": "P-20261206-000",
+    "batch_no": "B-20261206",
+    "image_url": "/results/1/image"
+   }
+  ],
+  "total": 1,
+  "summary": {
+   "open": 1
+  },
+  "limit": 20,
+  "offset": 0
+ },
+ "/api/blind/batches/1": {
+  "id": 1,
+  "week": "2026-W49",
+  "seed": "default",
+  "sampled_by": "admin",
+  "status": "open",
+  "signed_at": null,
+  "created_at": "2026-12-05T23:49:48.186Z",
+  "signed_quality": null,
+  "signed_line": null,
+  "signed_tech": null,
+  "note": null,
+  "metrics": null,
+  "items": [
+   {
+    "id": 1,
+    "part_no": "P-20261206-001",
+    "human_label": null,
+    "judged_by": null,
+    "code": "AB-1",
+    "image_url": "/api/blind/items/1/image"
+   },
+   {
+    "id": 2,
+    "part_no": "P-20261206-000",
+    "human_label": null,
+    "judged_by": null,
+    "code": "AB-1",
+    "image_url": "/api/blind/items/2/image"
+   },
+   {
+    "id": 3,
+    "part_no": "P-20261206-002",
+    "human_label": null,
+    "judged_by": null,
+    "code": "AB-1",
+    "image_url": "/api/blind/items/3/image"
+   }
+  ],
+  "judged": 0,
+  "total": 3
+ },
+ "/api/blind/batches": [
+  {
+   "id": 1,
+   "week": "2026-W49",
+   "seed": "default",
+   "sampled_by": "admin",
+   "status": "open",
+   "signed_at": null,
+   "created_at": "2026-12-05T23:49:48.186Z",
+   "signed_quality": null,
+   "signed_line": null,
+   "signed_tech": null,
+   "note": null,
+   "total": 3,
+   "judged": 0,
+   "metrics": null
+  }
+ ],
+ "/api/train": [],
+ "/api/stations": [
+  {
+   "name": "S1",
+   "health": "ok",
+   "last_seen_at": "2026-12-05T23:49:48.108Z",
+   "last_config_rev": null
+  }
+ ],
+ "/api/legacy/mappings": [
+  {
+   "id": 1,
+   "model_path": "D:\\models\\ab1.onnx",
+   "code": "AB-1",
+   "station": "S1",
+   "zone_key": "z1",
+   "active": true,
+   "note": null,
+   "updated_by": "web",
+   "updated_at": "2026-12-05T23:49:48.178Z"
+  }
+ ],
+ "/api/legacy/status": {
+  "enabled": false,
+  "listening": {
+   "tcp": false,
+   "websocket": false,
+   "errors": [
+    "兼容服务未启动"
+   ]
+  }
+ },
+ "/api/legacy/recent": [],
+ "/api/maintenance/storage": {
+  "root": "<DATA>",
+  "db": "<DATA>\\aip.db",
+  "files": 4,
+  "bytes": 283030,
+  "free": 897086361600
+ },
+ "/results/1/references": {
+  "code": "AB-1",
+  "ok": [
+   {
+    "case_id": 2,
+    "verdict": "ok",
+    "reason": null,
+    "image_url": "/api/cases/2/image"
+   }
+  ],
+  "ng": [
+   {
+    "case_id": 3,
+    "verdict": "ng",
+    "reason": "划痕",
+    "image_url": "/api/cases/3/image"
+   },
+   {
+    "case_id": 1,
+    "verdict": "ng",
+    "reason": "划痕",
+    "image_url": "/api/cases/1/image"
+   }
+  ],
+  "enough": true,
+  "note": ""
+ }
+}
