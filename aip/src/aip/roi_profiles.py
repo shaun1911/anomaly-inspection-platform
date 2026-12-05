@@ -323,28 +323,37 @@ def clear_zones(
 def list_zone_sets(conn: sqlite3.Connection, code: str) -> list[dict]:
     """列出该编码所有站位的当前区域代（管理页用，一次拿全）。"""
     cid = _code_id(conn, code)
+    # 按站位分组取最大 rev：一代里的行是同一事务写入的，但 updated_at 可能差几毫秒，
+    # 所以不能用 DISTINCT 拼元数据。
     rows = conn.execute(
-        "SELECT DISTINCT z.station_id, s.name AS station, z.rev,"
-        " z.updated_by, z.updated_at"
+        "SELECT z.station_id, s.name AS station, MAX(z.rev) AS rev"
         " FROM roi_zone z LEFT JOIN station s ON s.id = z.station_id"
         " WHERE z.product_code_id = ?"
-        "   AND z.rev = (SELECT MAX(z2.rev) FROM roi_zone z2"
-        "                WHERE z2.product_code_id = z.product_code_id"
-        "                  AND z2.station_id = z.station_id)"
+        " GROUP BY z.station_id"
         " ORDER BY z.station_id",
         (cid,),
     ).fetchall()
-    return [
-        {
-            "station_id": int(r["station_id"]),
-            "station": r["station"] or "",
-            "rev": int(r["rev"]),
-            "updated_by": r["updated_by"],
-            "updated_at": r["updated_at"],
-            "zones": _zones_at(conn, cid, int(r["station_id"]), int(r["rev"])),
-        }
-        for r in rows
-    ]
+    out: list[dict] = []
+    for r in rows:
+        sid = int(r["station_id"])
+        rev = int(r["rev"])
+        meta = conn.execute(
+            "SELECT updated_by, updated_at FROM roi_zone"
+            " WHERE product_code_id = ? AND station_id = ? AND rev = ?"
+            " ORDER BY id LIMIT 1",
+            (cid, sid, rev),
+        ).fetchone()
+        out.append(
+            {
+                "station_id": sid,
+                "station": r["station"] or "",
+                "rev": rev,
+                "updated_by": meta["updated_by"] if meta else None,
+                "updated_at": meta["updated_at"] if meta else None,
+                "zones": _zones_at(conn, cid, sid, rev),
+            }
+        )
+    return out
 
 
 def resolve_for_station(

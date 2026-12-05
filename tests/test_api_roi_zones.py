@@ -154,6 +154,20 @@ def test_clear_zones_falls_back_to_version(client):
 # ---------------------------------------------------------------- 优先级
 
 
+def test_zone_sets_lists_all_stations(client):
+    code = _seed(client)
+    client.put(
+        f"/api/codes/{code}/roi-zones",
+        json={"station": "", "zones": [{"key": "c1", "rect": [0, 0, 100, 100]}]},
+    )
+    client.put(f"/api/codes/{code}/roi-zones", json={"station": "S1", "zones": TWO_ZONES})
+
+    sets = client.get(f"/api/codes/{code}/roi-zone-sets").json()
+    assert [s["station"] for s in sets] == ["", "S1"]
+    assert [len(s["zones"]) for s in sets] == [1, 2]
+    assert all(s["rev"] == 1 for s in sets)
+
+
 def test_station_zones_win_over_code_default(client):
     code = _seed(client)
     client.put(
