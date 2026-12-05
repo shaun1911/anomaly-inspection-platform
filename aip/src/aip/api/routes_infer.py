@@ -12,7 +12,7 @@ from PIL import Image
 from fastapi import APIRouter, Depends, File, Form, Header, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
-from .. import whitelist
+from .. import roi_profiles, whitelist
 from ..inference.service import GATE_MESSAGES, check_gate
 from ..settings import gate_config, get_value
 from ..storage import is_locked
@@ -56,6 +56,7 @@ def submit(
     station: str = Form("unknown"),
     part_no: str | None = Form(None),
     batch_no: str | None = Form(None),
+    zone: str | None = Form(None, description="区域键（多 ROI 产品逐区域推图时必填）"),
     image: UploadFile = File(...),
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     station_token: str | None = Header(None, alias="X-Station-Token"),
@@ -70,6 +71,7 @@ def submit(
         raise ApiError("bad_station_token", "站位令牌缺失或错误", "检查客户端令牌配置", 401)
     batch = _normalize_batch(batch_no)
     part = (part_no or "").strip() or None
+    zone_key = (zone or "").strip() or None
 
     if get_value(conn, "infer.require_part_no") and not part:
         raise ApiError("missing_part_no", "缺少件号 part_no", "客户端必须上报件号", 400)
@@ -84,6 +86,9 @@ def submit(
         raise ApiError("empty_image", "上传内容为空", "重新拍照", 400)
 
     key = idempotency_key or hashlib.sha256(payload).hexdigest()
+    if zone_key:
+        # 同一张裁片在不同区域下结论可能不同，幂等键必须带区域
+        key = f"{key}:{zone_key}"
     existing = conn.execute(
         "SELECT id, status FROM inference_job WHERE idempotency_key = ?", (key,)
     ).fetchone()
@@ -123,14 +128,26 @@ def submit(
         raise ApiError("model_load_failed", exc.detail, "稍后重试或联系技师", 503) from exc
 
     tolerance = get_value(conn, "infer.crop_size_tolerance")
-    if tolerance and resolved.roi_rect:
-        x1, y1, x2, y2 = resolved.roi_rect
+    check_rect = resolved.roi_rect
+    if zone_key:
+        zone_value = roi_profiles.zone_rect(conn, code, station, zone_key)
+        if zone_value is None:
+            raise ApiError(
+                "unknown_zone",
+                f"编码 {code} 在站位 {station} 没有区域 {zone_key}",
+                "刷新站位配置（/station/config 的 rois）后重试",
+                422,
+            )
+        check_rect = zone_value
+    if tolerance and check_rect:
+        x1, y1, x2, y2 = check_rect
         with Image.open(crop_path) as img:
             cw, ch = img.size
         if abs(cw - (x2 - x1)) > tolerance or abs(ch - (y2 - y1)) > tolerance:
             raise ApiError(
                 "crop_roi_mismatch",
-                f"裁片 {cw}x{ch} 与 ROI {x2 - x1}x{y2 - y1} 不一致",
+                f"裁片 {cw}x{ch} 与 ROI {x2 - x1}x{y2 - y1} 不一致"
+                + (f"（区域 {zone_key}）" if zone_key else ""),
                 "客户端需按 ROI 裁剪后再上传",
                 422,
             )
@@ -156,6 +173,7 @@ def submit(
         resolved=resolved,
         crop_path=crop_path,
         prepared=prepared,
+        zone_key=zone_key,
     )
     payload = _job_payload(conn, job_id) or {"job_id": job_id, "status": "done", "result": None}
     payload.update({"model_version_id": resolved.version_id, "roi_rev": resolved.roi_rev})
@@ -180,7 +198,7 @@ def _job_payload(conn: sqlite3.Connection, job_id: int) -> dict:
     if job is None:
         return None
     result = conn.execute(
-        "SELECT id, score, label, boxes_json FROM inference_result WHERE job_id = ?",
+        "SELECT id, score, label, boxes_json, zone_key FROM inference_result WHERE job_id = ?",
         (job_id,),
     ).fetchone()
     return {
@@ -195,6 +213,7 @@ def _job_payload(conn: sqlite3.Connection, job_id: int) -> dict:
             "score": result["score"],
             "label": result["label"],
             "boxes": result["boxes_json"],
+            "zone": result["zone_key"],
         }
         if result
         else None,

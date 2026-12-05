@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
-from .. import whitelist
+from .. import roi_profiles, whitelist
 from ..inference.service import GATE_MESSAGES, check_gate
 from ..serving.run import (
     ModelUnavailable,
@@ -51,6 +51,7 @@ class Outcome:
     job_id: int | None = None
     error: str | None = None
     duplicate: bool = False
+    zone_key: str | None = None
 
 
 def _fail(code: str, message: str) -> Outcome:
@@ -116,9 +117,18 @@ def handle(conn: sqlite3.Connection, request: Request, config: Config) -> Outcom
         return _fail("mapping_disabled", f"该映射已停用：{request.model_path}")
     code = found["code"]
     station = found["station"] or DEFAULT_STATION
+    zone_key = found.get("zone_key")
 
     if not whitelist.is_allowed(code):
         return _fail("not_in_shift", f"编码 {code} 不在本班白名单")
+
+    if zone_key:
+        # 映射里写了区域就得真存在：写错时当场报，而不是把结果挂到空区域上
+        if roi_profiles.zone_rect(conn, code, station, zone_key) is None:
+            return _fail(
+                "unknown_zone",
+                f"映射指向的区域 {zone_key} 在编码 {code} 站位 {station} 不存在",
+            )
 
     read = _read_image(request, config)
     if isinstance(read, Outcome):
@@ -126,7 +136,7 @@ def handle(conn: sqlite3.Connection, request: Request, config: Config) -> Outcom
     image_path, payload = read
 
     digest = hashlib.sha256(payload).hexdigest()
-    key = f"legacy:{code}:{station}:{digest}"
+    key = f"legacy:{code}:{station}:{zone_key or '-'}:{digest}"
     prior = conn.execute(
         "SELECT j.id, j.status, r.score, r.label FROM inference_job j"
         " LEFT JOIN inference_result r ON r.job_id = j.id"
@@ -141,6 +151,7 @@ def handle(conn: sqlite3.Connection, request: Request, config: Config) -> Outcom
             score=prior["score"],
             job_id=int(prior["id"]),
             duplicate=True,
+            zone_key=zone_key,
         )
     job_key = key if prior is None else f"{key}:{uuid4().hex[:8]}"
 
@@ -183,7 +194,14 @@ def handle(conn: sqlite3.Connection, request: Request, config: Config) -> Outcom
         )
 
     try:
-        predict(conn, job_id=job_id, resolved=resolved, crop_path=crop_path, prepared=prepared)
+        predict(
+            conn,
+            job_id=job_id,
+            resolved=resolved,
+            crop_path=crop_path,
+            prepared=prepared,
+            zone_key=zone_key,
+        )
     except Exception as exc:  # noqa: BLE001 - 推理失败要转成旧协议错误文本
         return _fail("inference_failed", str(exc) or "推理失败")
 
@@ -200,4 +218,5 @@ def handle(conn: sqlite3.Connection, request: Request, config: Config) -> Outcom
         label=label,
         score=score,
         job_id=job_id,
+        zone_key=zone_key,
     )

@@ -345,3 +345,51 @@ PUT  /api/codes/{code}/roi-profiles
 - 换型时传 `station`；
 - 按返回的 `roi_rect` 裁剪；
 - 在界面显示 `roi_source`，便于排障。
+
+## 11. 多区域（一个产品多块 ROI，2026-12-04）
+
+一个工位经常不止一块 ROI，而且不同产品的 ROI 集合不同。v17 起 `/station/config` 增加
+`rois` 数组，**一个编码一个模型、多块区域分别裁剪分别判定**（不拆编码、不拆模型）。
+
+```json
+{
+  "code": "VPTXDF-18B955-CP",
+  "rois": [
+    {"key": "z1", "name": "端面", "rect": [10, 20, 210, 140]},
+    {"key": "z2", "name": "内孔", "rect": [240, 20, 420, 140]}
+  ],
+  "roi_rect": [10, 20, 210, 140],   // 仍返回 = 第一个区域，老客户端不用改
+  "roi_rev": 3,
+  "roi_source": "code+station"
+}
+```
+
+客户端处理建议：
+
+1. 有 `rois` 就逐个裁剪、逐个推图；
+2. 推图时带 `zone=<key>`：`POST /infer?sync=1`（multipart 增加 `zone` 字段）；
+3. 同一件的多个区域结论**在客户端汇总**：任一区域 NG → 整件 NG（与 INI 的 `Result` 一致）；
+4. 没有 `rois` 时按 `roi_rect` 走单区域，行为与以前完全一致。
+
+服务端行为：
+
+- 判定仍然由平台给出，客户端不自判；
+- 结果表记 `zone_key`，返回体 `result.zone` 带上区域；
+- 幂等键会附加区域（同一张裁片在两块区域下是两个判定）；
+- `zone` 写错返回 422 `unknown_zone`；
+- 阈值仍按版本走（**不按区域**）；区域只决定「裁哪块」。
+
+管理接口（管理端）：
+
+```
+GET    /api/codes/{code}/roi-zone-sets        // 所有站位的当前区域代
+GET    /api/codes/{code}/roi-zones?station=S1 // 某站位当前区域代
+PUT    /api/codes/{code}/roi-zones            // 整代替换
+       {station:"S1", zones:[{key:"z1",name:"端面",rect:[10,20,210,140]}, ...], note:"工装改版"}
+DELETE /api/codes/{code}/roi-zones?station=S1 // 撤销，该站位回退上一级
+```
+
+- 整代替换 = 新 rev，旧代保留可追（审计里存整代内容）；
+- 保存时会把**第一个区域**同步写进旧的单框接口（`/roi-profiles`），老脚本读到的仍是一个框；
+- 撤销后按「编码+站位 → 编码默认 → 版本 ROI」回退；
+- 区域键限制 `[A-Za-z0-9_.-]{1,32}`，一个站位最多 20 块。

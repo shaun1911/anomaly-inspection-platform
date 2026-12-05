@@ -16,7 +16,7 @@ from ..audit import record
 from ..store import tx
 
 _COLUMNS = (
-    "id, model_path, code, station, active, note, updated_by, updated_at"
+    "id, model_path, code, station, zone_key, active, note, updated_by, updated_at"
 )
 
 
@@ -40,6 +40,7 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
         "model_path": row["model_path"],
         "code": row["code"],
         "station": row["station"],
+        "zone_key": row["zone_key"],
         "active": bool(row["active"]),
         "note": row["note"],
         "updated_by": row["updated_by"],
@@ -72,14 +73,20 @@ def upsert(
     model_path: str,
     code: str,
     station: str = "",
+    zone_key: str | None = None,
     active: bool = True,
     note: str | None = None,
     actor: str = "web",
 ) -> dict:
-    """新增或更新一条映射（按归一化模型路径）。"""
+    """新增或更新一条映射（按归一化模型路径）。
+
+    ``zone_key`` 可选：给多 ROI 产品用——旧客户端每个 ROI 一个模型路径，可以映射到
+    「同一编码的不同区域」，这样工位只需要一个编码，结果也能按区域分开看。
+    """
     model_path = (model_path or "").strip()
     code = (code or "").strip()
     station = (station or "").strip()
+    zone_key = (zone_key or "").strip() or None
     key = path_key(model_path)
     if not key:
         raise ValueError("模型路径不能为空")
@@ -91,17 +98,18 @@ def upsert(
     with tx(conn):
         conn.execute(
             "INSERT INTO legacy_model_map"
-            " (model_path, model_path_key, code, station, active, note, updated_by)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)"
+            " (model_path, model_path_key, code, station, zone_key, active, note, updated_by)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
             " ON CONFLICT(model_path_key) DO UPDATE SET"
             "  model_path = excluded.model_path,"
             "  code = excluded.code,"
             "  station = excluded.station,"
+            "  zone_key = excluded.zone_key,"
             "  active = excluded.active,"
             "  note = excluded.note,"
             "  updated_by = excluded.updated_by,"
             "  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')",
-            (model_path, key, code, station, 1 if active else 0, note, actor),
+            (model_path, key, code, station, zone_key, 1 if active else 0, note, actor),
         )
         record(
             conn,
@@ -109,7 +117,12 @@ def upsert(
             action="legacy_map.upsert",
             entity="legacy_model_map",
             entity_id=key,
-            payload={"code": code, "station": station, "active": bool(active)},
+            payload={
+                "code": code,
+                "station": station,
+                "zone": zone_key,
+                "active": bool(active),
+            },
         )
     found = lookup(conn, model_path)
     assert found is not None

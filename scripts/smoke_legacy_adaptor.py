@@ -191,6 +191,32 @@ def main() -> int:
         print("ws reply:", reply)
         ok &= reply.startswith("Classification:")
 
+        # 多区域：换型接口要能给出 rois（单区域产品是 key=default）
+        status, body = http(base + "/station/config?code=AB-1&station=S1")
+        cfg = json.loads(body)
+        print("station config:", status, json.dumps(cfg, ensure_ascii=False)[:300])
+        ok &= status == 200 and isinstance(cfg.get("rois"), list) and bool(cfg["rois"])
+
+        # 存一代区域后，换型接口应返回它，roi_rect 仍等于第一个
+        status, body = http(
+            base + "/api/codes/AB-1/roi-zones",
+            {
+                "station": "S1",
+                "zones": [
+                    {"key": "z1", "name": "端面", "rect": [0, 0, 40, 30]},
+                    {"key": "z2", "name": "内孔", "rect": [40, 0, 80, 30]},
+                ],
+            },
+            "PUT",
+        )
+        print("save zones:", status, body[:200])
+        ok &= status == 200
+        status, body = http(base + "/station/config?code=AB-1&station=S1")
+        cfg = json.loads(body)
+        print("station config (zones):", [z["key"] for z in cfg.get("rois", [])], cfg.get("roi_source"))
+        ok &= [z["key"] for z in cfg.get("rois", [])] == ["z1", "z2"]
+        ok &= cfg.get("roi_rect") == [0, 0, 40, 30]
+
         status, body = http(base + "/api/legacy/recent?limit=5")
         print("recent:", status, body[:600])
         recent = json.loads(body)

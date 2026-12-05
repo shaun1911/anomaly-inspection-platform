@@ -28,7 +28,7 @@ def list_results(
 ) -> list[dict]:
     sql = (
         "SELECT r.id, j.code, j.part_no, r.score, r.label, r.created_at,"
-        " r.confirmed_by, r.confirmed_at"
+        " r.confirmed_by, r.confirmed_at, r.zone_key"
         " FROM inference_result r JOIN inference_job j ON j.id = r.job_id"
     )
     clauses: list[str] = []
@@ -53,6 +53,7 @@ def list_results(
             "created_at": row["created_at"],
             "confirmed_by": row["confirmed_by"],
             "confirmed_at": row["confirmed_at"],
+            "zone": row["zone_key"],
         }
         for row in conn.execute(sql, params).fetchall()
     ]
@@ -124,7 +125,7 @@ def pending(
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     sql = (
-        "SELECT r.id, r.score, r.label, r.created_at, j.code, j.part_no"
+        "SELECT r.id, r.score, r.label, r.created_at, r.zone_key, j.code, j.part_no"
         " FROM inference_result r"
         " JOIN inference_job j ON j.id = r.job_id"
         " LEFT JOIN station s ON s.id = j.station_id"
@@ -147,6 +148,7 @@ def pending(
                 "score": r["score"],
                 "label": r["label"],
                 "created_at": r["created_at"],
+                "zone": r["zone_key"],
             }
             for r in rows
         ],

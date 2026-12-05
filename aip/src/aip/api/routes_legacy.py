@@ -38,6 +38,7 @@ class MapIn(BaseModel):
     model_path: str = Field(min_length=1, max_length=1024)
     code: str = Field(min_length=1, max_length=128)
     station: str = Field(default="", max_length=64)
+    zone_key: str | None = Field(default=None, max_length=32)
     active: bool = True
     note: str | None = Field(default=None, max_length=500)
 
@@ -63,6 +64,7 @@ def upsert_mapping(body: MapIn, conn: sqlite3.Connection = Depends(get_conn)) ->
             model_path=body.model_path,
             code=body.code,
             station=body.station,
+            zone_key=body.zone_key,
             active=body.active,
             note=body.note,
         )
@@ -111,6 +113,7 @@ def probe(body: ProbeIn, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "mapped": found is not None,
         "code": found["code"] if found else None,
         "station": found["station"] if found else None,
+        "zone_key": found["zone_key"] if found else None,
         "active": bool(found["active"]) if found else None,
         "in_shift": whitelist.is_allowed(found["code"]) if found else None,
     }

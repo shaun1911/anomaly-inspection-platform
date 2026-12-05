@@ -49,17 +49,21 @@
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | DELETE | `/api/codes/{code}` | 删除 编码 |
+| DELETE | `/api/codes/{code}/roi-zones` | 多区域：撤销某站位的区域集合（回退上一级 ROI） |
 | GET | `/api/codes` | 查询 编码 |
 | GET | `/api/codes/page` | 查询 编码 / page |
 | GET | `/api/codes/{code}/detail` | 查询 编码 / detail |
-| GET | `/api/codes/{code}/roi-profiles` | 查询 编码 / roi-profiles |
+| GET | `/api/codes/{code}/roi-profiles` | 旧单框 ROI：按站位列出（区域保存时同步） |
+| GET | `/api/codes/{code}/roi-zone-sets` | 多区域：列出所有站位的当前区域代 |
+| GET | `/api/codes/{code}/roi-zones` | 多区域：读某站位的当前区域代（留空=编码默认） |
 | GET | `/api/codes/{code}/timeline` | 查询 编码 / timeline |
 | POST | `/api/codes` | 提交 编码 |
 | POST | `/api/codes/{code}/active` | 提交 编码 / active |
 | POST | `/api/codes/{code}/archive` | 提交 编码 / 归档 |
 | POST | `/api/codes/{code}/restore` | 提交 编码 / 还原 |
 | PUT | `/api/codes/{code}` | 更新 编码 |
-| PUT | `/api/codes/{code}/roi-profiles` | 更新 编码 / roi-profiles |
+| PUT | `/api/codes/{code}/roi-profiles` | 旧单框 ROI：保存一个框（老客户端兼容） |
+| PUT | `/api/codes/{code}/roi-zones` | 多区域：整代替换某站位的区域集合（新 rev，旧代保留） |
 
 ## 模型版本与发布
 

@@ -94,8 +94,12 @@ def process_job(
     predictor,
     th_lo: float,
     th_hi: float,
+    zone_key: str | None = None,
 ) -> None:
-    """一次判定：预测 → 落 result → 更新 job。失败也落 failed。"""
+    """一次判定：预测 → 落 result → 更新 job。失败也落 failed。
+
+    ``zone_key`` 记录这张裁片属于哪个区域（多 ROI 产品）；单区域产品留空。
+    """
     try:
         prediction = predictor.predict(crop_path)
         label = label_for(prediction.score, th_lo, th_hi)
@@ -103,8 +107,8 @@ def process_job(
             conn.execute(
                 "INSERT INTO inference_result"
                 " (job_id, model_version_id, score, label, boxes_json, crop_path,"
-                "  original_w, original_h)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "  original_w, original_h, zone_key)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     job_id,
                     model_version_id,
@@ -114,6 +118,7 @@ def process_job(
                     str(crop_path),
                     prediction.width,
                     prediction.height,
+                    zone_key,
                 ),
             )
             conn.execute(

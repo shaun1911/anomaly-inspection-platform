@@ -150,6 +150,7 @@ def predict(
     resolved: Resolution,
     crop_path: Path,
     prepared: Prepared,
+    zone_key: str | None = None,
 ) -> None:
     """预测并把结果落库。失败会把作业标记为 ``failed`` 后抛出。"""
     process_job(
@@ -160,6 +161,7 @@ def predict(
         predictor=prepared.predictor,
         th_lo=resolved.th_lo,
         th_hi=resolved.th_hi,
+        zone_key=zone_key,
     )
 
 

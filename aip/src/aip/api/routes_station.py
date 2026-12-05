@@ -129,6 +129,11 @@ def station_config(
     threshold = _latest_threshold(conn, version["id"], config["rev"])
     profile = roi_profiles.resolve_for_station(conn, code, station)
     roi = profile["roi_rect"] if profile else json.loads(config["roi_rect"])
+    rois = (
+        profile["rois"]
+        if profile
+        else [{"key": "default", "name": "默认区域", "rect": roi}]
+    )
     return {
         "code": code,
         "model_id": binding["model_id"],
@@ -137,6 +142,9 @@ def station_config(
         "version_no": version["version_no"],
         "roi_rev": profile["rev"] if profile else config["rev"],
         "roi_rect": roi,
+        # 多区域（v17）：客户端按 zones 逐个裁剪、逐个判定；roi_rect 保留为第一个区域，
+        # 老客户端（只认 roi_rect）行为不变。
+        "rois": rois,
         "roi_source": profile["source"] if profile else "version",
         "preprocessing": json.loads(config["preprocessing_json"])
         if config["preprocessing_json"]

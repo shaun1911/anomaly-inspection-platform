@@ -281,6 +281,7 @@ class LegacyServer:
             entry.update(
                 {
                     "code": outcome.code,
+                    "zone": outcome.zone_key,
                     "label": outcome.label,
                     "score": outcome.score,
                     "job_id": outcome.job_id,
