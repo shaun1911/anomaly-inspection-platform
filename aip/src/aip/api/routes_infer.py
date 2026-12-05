@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import sqlite3
 from pathlib import Path
@@ -14,11 +13,16 @@ from fastapi import APIRouter, Depends, File, Form, Header, Query, Response, Upl
 from pydantic import BaseModel, ConfigDict
 
 from .. import whitelist
-from ..inference.service import GATE_MESSAGES, FakePredictor, check_gate, process_job
+from ..inference.service import GATE_MESSAGES, check_gate
 from ..settings import gate_config, get_value
 from ..storage import is_locked
-from ..inference.onnx import PredictorUnavailable, build_predictor
-from ..serving.cache import acquire_and_audit, cache
+from ..serving.run import (
+    ModelUnavailable,
+    ResolveFailure,
+    predict,
+    prepare,
+    resolve_code,
+)
 from ..store import tx
 from .deps import get_conn
 from .errors import ApiError
@@ -38,48 +42,12 @@ def _normalize_batch(value: str | None) -> str | None:
         raise ApiError("batch_invalid", "批次号只能包含字母、数字、. _ - /", "核对批次号", 400)
     return text
 
-DEFAULT_TH = (0.4, 0.7)
 
 
 def _crop_dir(db_path: Path) -> Path:
     path = db_path.parent / "crops"
     path.mkdir(parents=True, exist_ok=True)
     return path
-
-
-def _resolve(conn: sqlite3.Connection, code: str) -> tuple[int, int, float, float]:
-    """返回 (model_version_id, roi_rev, th_lo, th_hi)。"""
-    row = conn.execute(
-        "SELECT b.model_id, p.active FROM product_code p"
-        " JOIN binding b ON b.product_code_id = p.id AND b.active_to IS NULL"
-        " WHERE p.code = ?",
-        (code,),
-    ).fetchone()
-    if row is None:
-        raise ApiError("unknown_code", f"未知或未绑定的编码 {code}", "核对标签或让技师绑定", 422)
-
-    version = conn.execute(
-        "SELECT id FROM model_version WHERE model_id = ? AND status IN ('shadow','assist')"
-        " ORDER BY version_no DESC LIMIT 1",
-        (row["model_id"],),
-    ).fetchone()
-    if version is None:
-        raise ApiError("no_active_version", "该模型没有可用版本", "让技师发布版本", 409)
-
-    config = conn.execute(
-        "SELECT rev FROM config_rev WHERE model_version_id = ? ORDER BY rev DESC LIMIT 1",
-        (version["id"],),
-    ).fetchone()
-    if config is None:
-        raise ApiError("no_config", "该版本没有 ROI 配置", "让技师补配置", 409)
-
-    threshold = conn.execute(
-        "SELECT th_lo, th_hi FROM threshold_rev WHERE model_version_id = ? AND roi_rev = ?"
-        " ORDER BY rev DESC LIMIT 1",
-        (version["id"], config["rev"]),
-    ).fetchone()
-    th_lo, th_hi = (threshold["th_lo"], threshold["th_hi"]) if threshold else DEFAULT_TH
-    return version["id"], config["rev"], th_lo, th_hi
 
 
 @router.post("/infer", status_code=202)
@@ -138,49 +106,34 @@ def submit(
         message, action = GATE_MESSAGES.get(reason, ("裁片不合格", "重新取图"))
         raise ApiError(reason, message, action, 422)
 
-    version_id, roi_rev, th_lo, th_hi = _resolve(conn, code)
-    ver = conn.execute(
-        "SELECT model_id, version_no, onnx_path, onnx_input_range, onnx_aggregate"
-        " FROM model_version WHERE id = ?",
-        (version_id,),
-    ).fetchone()
-    cache.configure(
-        get_value(conn, "serving.cache_ttl_min"), get_value(conn, "serving.cache_max")
-    )
     try:
-        session, _ = acquire_and_audit(
-            conn, ver["model_id"], ver["version_no"], ver["onnx_path"], station
-        )
-    except PredictorUnavailable as exc:
-        raise ApiError(
-            "predictor_unavailable", str(exc),
-            "安装 onnxruntime 或先把版本设为假预测器", 503,
-        ) from exc
-    except Exception as exc:  # CacheFull 或加载失败
-        raise ApiError("model_load_failed", str(exc), "稍后重试或联系技师", 503) from exc
+        resolved = resolve_code(conn, code)
+    except ResolveFailure as exc:
+        raise ApiError(exc.code, exc.message, exc.action, exc.status) from exc
 
-    predictor = build_predictor(
-        session,
-        input_range=ver["onnx_input_range"] or get_value(conn, "infer.onnx_input_range"),
-        aggregate=ver["onnx_aggregate"] or get_value(conn, "infer.onnx_aggregate"),
-    )
+    # 先拿模型再建作业：模型取不到就尽早失败，不留永远 queued 的作业行。
+    try:
+        prepared = prepare(conn, resolved, station)
+    except ModelUnavailable as exc:
+        if exc.reason == "predictor_unavailable":
+            raise ApiError(
+                "predictor_unavailable", exc.detail,
+                "安装 onnxruntime 或先把版本设为假预测器", 503,
+            ) from exc
+        raise ApiError("model_load_failed", exc.detail, "稍后重试或联系技师", 503) from exc
+
     tolerance = get_value(conn, "infer.crop_size_tolerance")
-    if tolerance:
-        roi = conn.execute(
-            "SELECT roi_rect FROM config_rev WHERE model_version_id = ? AND rev = ?",
-            (version_id, roi_rev),
-        ).fetchone()
-        if roi is not None:
-            x1, y1, x2, y2 = json.loads(roi["roi_rect"])
-            with Image.open(crop_path) as img:
-                cw, ch = img.size
-            if abs(cw - (x2 - x1)) > tolerance or abs(ch - (y2 - y1)) > tolerance:
-                raise ApiError(
-                    "crop_roi_mismatch",
-                    f"裁片 {cw}x{ch} 与 ROI {x2 - x1}x{y2 - y1} 不一致",
-                    "客户端需按 ROI 裁剪后再上传",
-                    422,
-                )
+    if tolerance and resolved.roi_rect:
+        x1, y1, x2, y2 = resolved.roi_rect
+        with Image.open(crop_path) as img:
+            cw, ch = img.size
+        if abs(cw - (x2 - x1)) > tolerance or abs(ch - (y2 - y1)) > tolerance:
+            raise ApiError(
+                "crop_roi_mismatch",
+                f"裁片 {cw}x{ch} 与 ROI {x2 - x1}x{y2 - y1} 不一致",
+                "客户端需按 ROI 裁剪后再上传",
+                422,
+            )
 
     with tx(conn):
         st = conn.execute("SELECT id FROM station WHERE name = ?", (station,)).fetchone()
@@ -197,17 +150,15 @@ def submit(
         )
         job_id = int(cur.lastrowid)
 
-    process_job(
+    predict(
         conn,
         job_id=job_id,
-        model_version_id=version_id,
+        resolved=resolved,
         crop_path=crop_path,
-        predictor=predictor,
-        th_lo=th_lo,
-        th_hi=th_hi,
+        prepared=prepared,
     )
     payload = _job_payload(conn, job_id) or {"job_id": job_id, "status": "done", "result": None}
-    payload.update({"model_version_id": version_id, "roi_rev": roi_rev})
+    payload.update({"model_version_id": resolved.version_id, "roi_rev": resolved.roi_rev})
     if sync:
         response.status_code = 200
     return payload

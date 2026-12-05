@@ -2055,6 +2055,16 @@ const GROUP_HELP = {
   理由预设: "复核判 NG 时可选的改判理由，按顺序对应键盘 1~9。",
 };
 
+function legacyRecentHtml(list) {
+  if (!list || !list.length) {
+    return "还没有请求。旧客户端连上来后这里会显示每条报文与匹配结果。";
+  }
+  return list.map(r => `<div>${esc(r.at)} · ${esc(r.remote)} · <code>${esc(r.model_path || r.request || "")}</code>
+      → ${r.code ? esc(r.code) : `<span style="color:#dc2626">${esc(r.error || "未匹配")}</span>`}
+      ${r.label ? `· ${esc(r.label)} ${r.score != null ? Number(r.score).toFixed(3) : ""}` : ""}
+      · ${r.ms} ms${r.duplicate ? " · 去重" : ""}</div>`).join("");
+}
+
 async function renderSettings() {
   const rows = await api("/api/settings");
   const groups = [...new Set(rows.map(r => r.group))].sort(
@@ -2117,11 +2127,73 @@ async function renderSettings() {
       </details>
     </div>` : "";
 
+  let legacyPanel = "";
+  if (group === "接入") {
+    let maps = [];
+    let legacyStatus = null;
+    let recent = [];
+    let codes = [];
+    try {
+      [maps, legacyStatus, recent, codes] = await Promise.all([
+        api("/api/legacy/mappings"),
+        api("/api/legacy/status"),
+        api("/api/legacy/recent?limit=8"),
+        api("/api/codes"),
+      ]);
+    } catch (e) {
+      legacyPanel = `<div class="storage-card" style="margin-top:14px"><b>旧协议兼容</b>
+        <p class="muted">读取失败：${esc(e.message)}</p></div>`;
+    }
+    if (!legacyPanel) {
+      const listening = legacyStatus && legacyStatus.listening ? legacyStatus.listening : {};
+      const statusText = !legacyStatus || !legacyStatus.enabled
+        ? "未启用（在下方设置里开启 legacy.enabled 后重启服务）"
+        : (listening.tcp || listening.websocket)
+          ? `监听中 · TCP ${listening.tcp ? "✓" : "—"} · WS ${listening.websocket ? "✓" : "—"}`
+          : `已启用但未监听：${(listening.errors || []).join("；") || "检查端口是否被占用"}`;
+      legacyPanel = `
+    <div class="storage-card" style="margin-top:14px">
+      <div class="storage-head"><b>旧协议兼容（NocodeRoi 0.1.0）</b><span class="muted">${esc(statusText)}</span></div>
+      <p class="muted">
+        现场旧客户端按 <code>net:&lt;模型路径&gt;#images:&lt;裁剪图&gt;#start</code> 请求一个「模型」。
+        这里把模型路径映射到编码；判定、门禁、复核、判例全部走平台同一条链路。
+        旧客户端第三段只回 1.0/0.0，<b>判定权在平台</b>，客户端阈值不再生效。
+      </p>
+      <table><caption class="sr-only">旧协议模型路径映射</caption>
+        <thead><tr><th scope="col">模型路径</th><th scope="col">编码</th><th scope="col">站位</th><th scope="col">启用</th><th scope="col"></th></tr></thead>
+        <tbody>
+          ${maps.length ? maps.map(m => `<tr>
+            <td><code>${esc(m.model_path)}</code><div class="muted">${esc(m.updated_by || "")} ${m.updated_at ? fmtTime(m.updated_at) : ""}</div></td>
+            <td>${esc(m.code)}</td>
+            <td>${m.station ? esc(m.station) : `<span class="muted">legacy</span>`}</td>
+            <td>${m.active ? "启用" : `<span class="muted">停用</span>`}</td>
+            <td><button class="ghost" data-legacy-del="${m.id}">删除</button></td>
+          </tr>`).join("") : `<tr><td colspan="5" class="muted">还没有映射。左框填旧客户端里的模型路径，右框填平台编码。</td></tr>`}
+        </tbody></table>
+      <div class="filterbar" style="margin:10px 0 0">
+        <input id="legacyModel" placeholder="模型路径，例如 D:\models\cp-v4.onnx" style="flex:2;min-width:240px" aria-label="模型路径">
+        <input id="legacyCode" placeholder="编码" list="legacyCodes" style="flex:1;min-width:130px" aria-label="编码">
+        <input id="legacyStation" placeholder="站位（可空）" style="width:130px" aria-label="站位">
+        <button class="act" id="legacyAdd">保存映射</button>
+      </div>
+      <datalist id="legacyCodes">
+        ${(Array.isArray(codes) ? codes : []).slice(0, 500).map(c => `<option value="${esc(c.code)}"></option>`).join("")}
+      </datalist>
+      <div style="margin-top:14px">
+        <div class="storage-head"><b>最近请求</b>
+          <button class="ghost" id="legacyRefresh">刷新</button></div>
+        <div id="legacyRecent" class="muted" style="line-height:1.9">${legacyRecentHtml(recent)}</div>
+      </div>
+    </div>`;
+    }
+  }
+
   const accessPanel = group === "接入" ? `
     <div class="cache-actions">
       <div><b>接口文档</b><span class="muted" style="margin-left:8px">客户端对接、错误码、同步/异步推图</span></div>
       <a class="ghost" href="/docs" target="_blank" rel="noopener">打开 Swagger ↗</a>
-    </div>` : "";
+    </div>
+    ${legacyPanel}` : "";
 
   const cachePanel = group === "服务" ? `
     <div class="cache-actions">
@@ -2380,6 +2452,61 @@ async function renderSettings() {
     note.textContent = "令牌明文显示，便于现场录入工位客户端；请勿外传，换人/换线时及时更换。";
     const body = document.querySelector(".settings-body");
     if (body) body.insertBefore(note, body.children[1] || null);
+
+    const addLegacy = $("legacyAdd");
+    if (addLegacy) {
+      addLegacy.onclick = async () => {
+        const model_path = $("legacyModel").value.trim();
+        const code = $("legacyCode").value.trim();
+        if (!model_path || !code) { toast("模型路径和编码都要填", true); return; }
+        addLegacy.disabled = true;
+        try {
+          await api("/api/legacy/mappings", {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              model_path, code,
+              station: $("legacyStation").value.trim(),
+              active: true,
+            }),
+          });
+          toast("映射已保存，旧客户端下一次请求即生效");
+          renderSettings();
+        } catch (e) {
+          toast(e.message, true);
+          addLegacy.disabled = false;
+        }
+      };
+      $("legacyModel").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addLegacy.click();
+      });
+    }
+
+    document.querySelectorAll("[data-legacy-del]").forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm("删除这条映射？旧客户端再用该模型路径会收到 unmapped_model。")) return;
+        try {
+          await api(`/api/legacy/mappings/${btn.dataset.legacyDel}`, {method: "DELETE"});
+          toast("已删除");
+          renderSettings();
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+
+    const refresh = $("legacyRefresh");
+    if (refresh) {
+      refresh.onclick = async () => {
+        refresh.disabled = true;
+        try {
+          const list = await api("/api/legacy/recent?limit=8");
+          $("legacyRecent").innerHTML = legacyRecentHtml(list);
+        } catch (e) {
+          toast(e.message, true);
+        } finally {
+          refresh.disabled = false;
+        }
+      };
+    }
   }
 
   if (group === "存储") {

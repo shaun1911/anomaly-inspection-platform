@@ -132,6 +132,17 @@
 | POST | `/api/settings/bulk` | 批量保存设置（一次事务） |
 | PUT | `/api/settings/{key}` | 更新 设置 |
 
+## 旧协议兼容（NocodeRoi）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| DELETE | `/api/legacy/mappings/{map_id}` | 旧协议：删除一条映射 |
+| GET | `/api/legacy/mappings` | 旧协议：列出模型路径→编码映射 |
+| GET | `/api/legacy/recent` | 旧协议：最近请求（谁在连、发的是什么、映射到哪） |
+| GET | `/api/legacy/status` | 旧协议：监听开关、端口、分帧、允许目录 |
+| POST | `/api/legacy/probe` | 旧协议：只解析报文并查映射，不推理（现场接线自检） |
+| PUT | `/api/legacy/mappings` | 旧协议：新增/更新一条映射（按模型路径） |
+
 ## 维护（迁移/备份/审计归档）
 
 | 方法 | 路径 | 说明 |

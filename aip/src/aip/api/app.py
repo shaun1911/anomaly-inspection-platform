@@ -6,20 +6,44 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
 
 from .. import store
+from ..legacy.server import LegacyServer
 from .deps import get_conn
 from .errors import install_error_handlers
 
 VERSION = "0.1.0"
+log = logging.getLogger("aip.app")
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    """旧协议兼容接口随应用启停（设置里没开就不监听）。"""
+    server = LegacyServer(app.state.db_path)
+    app.state.legacy = server
+    try:
+        await server.start()
+    except Exception:  # noqa: BLE001 - 兼容接口起不来不能拖垮主服务
+        log.exception("legacy adaptor failed to start")
+    try:
+        yield
+    finally:
+        try:
+            await server.stop()
+        except Exception:  # noqa: BLE001
+            log.exception("legacy adaptor failed to stop")
 
 
 def create_app(db_path: str | Path | None = None) -> FastAPI:
-    app = FastAPI(title="AIP", version=VERSION, docs_url=None, redoc_url=None)
+    app = FastAPI(
+        title="AIP", version=VERSION, docs_url=None, redoc_url=None, lifespan=_lifespan
+    )
     app.state.db_path = Path(db_path) if db_path is not None else store.default_db_path()
     install_error_handlers(app)
 
@@ -68,6 +92,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         routes_feedback,
         routes_station,
         routes_roi,
+        routes_legacy,
         routes_web,
     )
 
@@ -75,6 +100,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     app.include_router(routes_catalog.router)
     app.include_router(routes_station.router)
     app.include_router(routes_roi.router)
+    app.include_router(routes_legacy.router)
     app.include_router(routes_infer.router)
     app.include_router(routes_results.router)
     app.include_router(routes_review.router)

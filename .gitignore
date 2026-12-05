@@ -46,3 +46,7 @@ docs/report/video/*
 !docs/report/video/*.md
 station-client/release/
 station-client/watch/
+
+# ---- 第三方源码对照（仅本地分析用，见 docs/vendor/nocoderroi-source-analysis.md）----
+_vendor/
+NocodeRoi-Source-*.zip

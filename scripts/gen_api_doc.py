@@ -28,6 +28,7 @@ GROUPS = [
     ("api/blind", "盲判抽检"),
     ("api/cases", "判例库"),
     ("api/settings", "设置"),
+    ("api/legacy", "旧协议兼容（NocodeRoi）"),
     ("api/maintenance", "维护（迁移/备份/审计归档）"),
     ("api/audit", "审计日志"),
     ("api/stats", "统计"),
@@ -82,6 +83,12 @@ OVERRIDES = {
     ("GET", "/api/families"): "列出零件（检测对象）",
     ("POST", "/api/families"): "新建零件",
     ("GET", "/api/families/{family_id}/models"): "查询零件下的模型一致性",
+    ("GET", "/api/legacy/mappings"): "旧协议：列出模型路径→编码映射",
+    ("PUT", "/api/legacy/mappings"): "旧协议：新增/更新一条映射（按模型路径）",
+    ("DELETE", "/api/legacy/mappings/{map_id}"): "旧协议：删除一条映射",
+    ("GET", "/api/legacy/status"): "旧协议：监听开关、端口、分帧、允许目录",
+    ("GET", "/api/legacy/recent"): "旧协议：最近请求（谁在连、发的是什么、映射到哪）",
+    ("POST", "/api/legacy/probe"): "旧协议：只解析报文并查映射，不推理（现场接线自检）",
 }
 
 
