@@ -48,6 +48,14 @@ namespace AipStation
         }
     }
 
+    /// <summary>一个区域：平台 /station/config 的 rois[] 里的一项。</summary>
+    internal class StationZone
+    {
+        public string Key = "";
+        public string Name = "";
+        public int[] Rect = new int[0];
+    }
+
     internal class ApiException : Exception
     {
         public ApiException(string message) : base(message) { }
@@ -242,6 +250,8 @@ namespace AipStation
         private StationConfig _cfg;
         private Dictionary<string, object> _stationCfg;
         private int[] _roi;
+        /// <summary>多区域产品的区域集合；空表示单区域（按 _roi 走老路）。</summary>
+        private readonly List<StationZone> _zones = new List<StationZone>();
         private int _resultId;
         private string _resultLabel;
         private double _resultScore;
@@ -441,12 +451,33 @@ namespace AipStation
             _cfg.Code = _txtCode.Text.Trim();
             _stationCfg = await _api.GetAsync("/station/config?code=" + Uri.EscapeDataString(_cfg.Code) + "&station=" + Uri.EscapeDataString(_cfg.Station));
             _roi = null;
+            _zones.Clear();
             var roiObj = JsonUtil.Get(_stationCfg, "roi_rect") as System.Collections.IEnumerable;
             if (roiObj != null)
             {
                 var values = new List<int>();
                 foreach (var v in roiObj) values.Add(Convert.ToInt32(v));
                 if (values.Count == 4) _roi = values.ToArray();
+            }
+            // 多区域：rois[] 里每项 { key, name, rect:[x1,y1,x2,y2] }
+            var roisObj = JsonUtil.Get(_stationCfg, "rois") as System.Collections.IEnumerable;
+            if (roisObj != null)
+            {
+                foreach (var item in roisObj)
+                {
+                    var map = item as Dictionary<string, object>;
+                    if (map == null) continue;
+                    var rect = new List<int>();
+                    var rectObj = JsonUtil.Get(map, "rect") as System.Collections.IEnumerable;
+                    if (rectObj != null) foreach (var v in rectObj) rect.Add(Convert.ToInt32(v));
+                    if (rect.Count != 4) continue;
+                    _zones.Add(new StationZone
+                    {
+                        Key = JsonUtil.Str(map, "key"),
+                        Name = JsonUtil.Str(map, "name"),
+                        Rect = rect.ToArray()
+                    });
+                }
             }
             var threshold = JsonUtil.Get(_stationCfg, "threshold") as Dictionary<string, object>;
             _lblConfig.Text = string.Format("模型 {0} v{1} · ROI {2} · 阈值 {3} / {4}",
@@ -455,6 +486,7 @@ namespace AipStation
                 threshold == null ? "-" : JsonUtil.Num(threshold, "th_lo", 0).ToString("0.000"),
                 threshold == null ? "-" : JsonUtil.Num(threshold, "th_hi", 0).ToString("0.000"));
             _lblConfig.Text += " · 来源 " + JsonUtil.Str(_stationCfg, "roi_source");
+            if (_zones.Count > 1) _lblConfig.Text += " · " + _zones.Count + " 块区域";
             SaveConfig();
         }
 
@@ -522,6 +554,25 @@ namespace AipStation
             }
         }
 
+        /// <summary>一次区域判定的结果（用于多区域汇总）。</summary>
+        private class ZoneOutcome
+        {
+            public string Key;
+            public string Name;
+            public int ResultId;
+            public string Label = "";
+            public double Score;
+            public string Action = "";
+            public string Why = "";
+        }
+
+        private static int Rank(string label)
+        {
+            if (label == "ng") return 2;
+            if (label == "ok") return 0;
+            return 1; // gray / 未知
+        }
+
         private async Task<int> ProcessImageAsync(string path)
         {
             if (_processing) return 3;
@@ -532,51 +583,93 @@ namespace AipStation
             _btnReviewOk.Enabled = false;
             _btnReviewNg.Enabled = false;
             SetResult("判定中…", Color.FromArgb(235, 237, 241), Color.FromArgb(60, 64, 72));
-            string temp = null;
+            var temps = new List<string>();
             try
             {
-                using (var src = Image.FromFile(path))
-                {
-                    Rectangle rect = _roi == null ? new Rectangle(0, 0, src.Width, src.Height) : new Rectangle(_roi[0], _roi[1], _roi[2] - _roi[0], _roi[3] - _roi[1]);
-                    if (rect.X < 0 || rect.Y < 0 || rect.Right > src.Width || rect.Bottom > src.Height)
-                        throw new ApiException("ROI 超出图片范围：" + rect);
-                    using (var crop = new Bitmap(rect.Width, rect.Height))
-                    {
-                        using (var g = Graphics.FromImage(crop))
-                            g.DrawImage(src, new Rectangle(0, 0, rect.Width, rect.Height), rect, GraphicsUnit.Pixel);
-                        _image.Image = new Bitmap(crop);
-                        temp = Path.Combine(Path.GetTempPath(), "aip-" + Guid.NewGuid().ToString("N") + ".png");
-                        crop.Save(temp, ImageFormat.Png);
-                    }
-                }
                 string part = Path.GetFileNameWithoutExtension(path);
                 string batch = string.IsNullOrEmpty(_cfg.Batch) ? "B-" + DateTime.Now.ToString("yyyyMMdd") : _cfg.Batch;
-                var fields = new Dictionary<string, string>
+
+                // 多区域：按 rois[] 逐块裁剪、逐块判定；单区域：沿用 roi_rect（或整图）
+                var targets = new List<StationZone>();
+                if (_zones.Count > 0) targets.AddRange(_zones);
+                else targets.Add(new StationZone { Key = "", Name = "", Rect = _roi });
+
+                var outcomes = new List<ZoneOutcome>();
+                using (var src = Image.FromFile(path))
                 {
-                    { "code", _cfg.Code },
-                    { "station", _cfg.Station },
-                    { "part_no", part },
-                    { "batch_no", batch }
-                };
-                var resp = await _api.PostMultipartAsync("/infer?sync=1", fields, temp);
-                if (JsonUtil.Str(resp, "status") != "done") throw new ApiException("服务端未返回完成结果");
-                var result = JsonUtil.Get(resp, "result") as Dictionary<string, object>;
-                var decision = JsonUtil.Get(resp, "decision") as Dictionary<string, object>;
-                _resultId = JsonUtil.Int(result, "id", 0);
-                _resultLabel = JsonUtil.Str(result, "label");
-                _resultScore = JsonUtil.Num(result, "score", 0);
-                string action = decision == null ? "" : JsonUtil.Str(decision, "action");
-                string why = decision == null ? "" : JsonUtil.Str(decision, "reason");
+                    foreach (var zone in targets)
+                    {
+                        Rectangle rect = zone.Rect == null
+                            ? new Rectangle(0, 0, src.Width, src.Height)
+                            : new Rectangle(zone.Rect[0], zone.Rect[1], zone.Rect[2] - zone.Rect[0], zone.Rect[3] - zone.Rect[1]);
+                        string label = string.IsNullOrEmpty(zone.Key) ? "ROI" : zone.Key;
+                        if (rect.Width <= 0 || rect.Height <= 0)
+                            throw new ApiException(label + " 坐标无效：" + rect);
+                        if (rect.X < 0 || rect.Y < 0 || rect.Right > src.Width || rect.Bottom > src.Height)
+                            throw new ApiException(label + " 超出图片范围：" + rect);
+
+                        string temp = Path.Combine(Path.GetTempPath(), "aip-" + Guid.NewGuid().ToString("N") + ".png");
+                        using (var crop = new Bitmap(rect.Width, rect.Height))
+                        {
+                            using (var g = Graphics.FromImage(crop))
+                                g.DrawImage(src, new Rectangle(0, 0, rect.Width, rect.Height), rect, GraphicsUnit.Pixel);
+                            var old = _image.Image;
+                            _image.Image = new Bitmap(crop);
+                            if (old != null) old.Dispose();
+                            crop.Save(temp, ImageFormat.Png);
+                        }
+                        temps.Add(temp);
+
+                        var fields = new Dictionary<string, string>
+                        {
+                            { "code", _cfg.Code },
+                            { "station", _cfg.Station },
+                            { "part_no", part },
+                            { "batch_no", batch }
+                        };
+                        if (!string.IsNullOrEmpty(zone.Key)) fields["zone"] = zone.Key;
+                        var resp = await _api.PostMultipartAsync("/infer?sync=1", fields, temp);
+                        if (JsonUtil.Str(resp, "status") != "done") throw new ApiException("服务端未返回完成结果（区域 " + label + "）");
+                        var result = JsonUtil.Get(resp, "result") as Dictionary<string, object>;
+                        var decision = JsonUtil.Get(resp, "decision") as Dictionary<string, object>;
+                        outcomes.Add(new ZoneOutcome
+                        {
+                            Key = zone.Key,
+                            Name = zone.Name,
+                            ResultId = JsonUtil.Int(result, "id", 0),
+                            Label = JsonUtil.Str(result, "label"),
+                            Score = JsonUtil.Num(result, "score", 0),
+                            Action = decision == null ? "" : JsonUtil.Str(decision, "action"),
+                            Why = decision == null ? "" : JsonUtil.Str(decision, "reason")
+                        });
+                    }
+                }
+
+                // 汇总：任一区域 NG → 整件 NG；否则任一灰区 → 灰区；全 OK 才放行
+                var worst = outcomes[0];
+                foreach (var o in outcomes) if (Rank(o.Label) > Rank(worst.Label)) worst = o;
+                _resultId = worst.ResultId;
+                _resultLabel = worst.Label;
+                _resultScore = worst.Score;
                 Color back = _resultLabel == "ok" ? Color.FromArgb(225, 245, 230) : _resultLabel == "ng" ? Color.FromArgb(252, 228, 228) : Color.FromArgb(255, 244, 214);
                 Color fore = _resultLabel == "ok" ? Color.FromArgb(20, 122, 50) : _resultLabel == "ng" ? Color.FromArgb(198, 40, 40) : Color.FromArgb(168, 100, 0);
                 SetResult(_resultLabel == "ok" ? "OK 放行" : _resultLabel == "ng" ? "NG 拦截" : "灰区 需人工", back, fore);
-                _lblDetail.Text = string.Format("件号 {0} · 分数 {1:0.000} · 决策 {2}{3}\n结果 #{4} · 模型版本 {5}",
-                    part, _resultScore, action, string.IsNullOrEmpty(why) ? "" : "（" + why + "）",
-                    _resultId, JsonUtil.Str(resp, "model_version_id"));
+
+                var parts = new List<string>();
+                foreach (var o in outcomes)
+                {
+                    string label = string.IsNullOrEmpty(o.Key) ? "" : o.Key + " ";
+                    string text = o.Label == "ok" ? "OK" : o.Label == "ng" ? "NG" : "灰区";
+                    parts.Add(label + text + " " + o.Score.ToString("0.000"));
+                }
+                _lblDetail.Text = string.Format("件号 {0} · {1} · 决策 {2}{3}\n结果 #{4} · 模型版本 {5}",
+                    part, string.Join(" · ", parts), worst.Action,
+                    string.IsNullOrEmpty(worst.Why) ? "" : "（" + worst.Why + "）",
+                    _resultId, JsonUtil.Str(_stationCfg, "model_code"));
                 _btnReport.Enabled = true;
                 _btnReviewOk.Enabled = true;
                 _btnReviewNg.Enabled = true;
-                _history.Rows.Insert(0, DateTime.Now.ToString("HH:mm:ss"), part, _resultLabel, _resultScore.ToString("0.000"), action);
+                _history.Rows.Insert(0, DateTime.Now.ToString("HH:mm:ss"), part, _resultLabel, _resultScore.ToString("0.000"), worst.Action);
                 await RefreshPendingAsync();
                 return _resultLabel == "ok" ? 0 : _resultLabel == "ng" ? 1 : 2;
             }
@@ -588,7 +681,7 @@ namespace AipStation
             }
             finally
             {
-                if (temp != null) try { File.Delete(temp); } catch { }
+                foreach (var temp in temps) try { File.Delete(temp); } catch { }
                 _processing = false;
             }
         }
