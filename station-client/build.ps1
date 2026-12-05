@@ -18,6 +18,8 @@ $refs = @(
 )
 $sources = @(
     "$PSScriptRoot\StationClient.cs",
+    "$PSScriptRoot\Outputs.cs",
+    "$PSScriptRoot\FileReady.cs",
     "$PSScriptRoot\Plc.cs",
     "$PSScriptRoot\PlcConfigDialog.cs"
 )

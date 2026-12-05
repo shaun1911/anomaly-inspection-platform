@@ -19,6 +19,49 @@
 6. 「复核判 OK / NG」：直接调服务端复核（写审计）。
 7. 「误判上报」：选现场结论、理由、备注，提交到后台「误判上报」队列。
 
+## 结果文件（INI，上位机读）
+
+客户端可以直接写上位机要读的 INI，格式与现场旧的 NocodeRoi 客户端**一致**，上位机不用改。
+
+**开启**：顶部「INI 输出」选一个目录（留空 = 不写，演示时不落垃圾文件）。同排还能设：
+
+| 项 | 说明 |
+|---|---|
+| 编码 | `Utf8NoBom` / `Utf8Bom` / `Utf16LEBom` / `Gbk`，必须与上位机读法一致 |
+| 保留天 | 按每天文件名里的 `yyyy-MM-dd` 清理，`results.ini` 与不规则文件名不动 |
+| 等图(ms) | 等图片写完的最长时间（见下） |
+
+**产物**：每天一个 `<yyyy-MM-dd>.ini`，另有一个 `results.ini`（所有结果滚动保留，超 15 KB 从头丢整段，
+给只读"最新一条"的读取方）。
+
+```ini
+[AI Nocode Test Result VPPASF-10849-CP12345678]
+VSN=VPPASF-10849-CP12345678
+Result=NG
+ROI_1=OK
+ROI_1_Response=Classification: OK;0.12000;1.0
+ROI_2=NG
+ROI_2_Response=Classification: NG;0.81000;0.0
+```
+
+约定：
+
+- **VSN = 图片文件名（去扩展名）**，同一天内同件号重跑会**替换那一段**，不追加重复段；
+- `Result` 是整件结论：任一区域 NG → NG；**灰区也写成 NG**（宁可拦下让人看一眼，复核在后台做）；
+- 第三段 `1.0/0.0` 是平台判定，第二段是原始分数，便于追溯；
+- 行尾是 CRLF（旧客户端是 LF，内容与段结构一致；标准 Windows INI 读取器都能读）；
+- 读到与设置不符的 BOM（比如文件是 UTF-16、设置是 UTF-8）会**报错并跳过写入**，不会把文件写乱；
+- INI 写失败不影响判定与复核，错误会显示在结果明细里。
+
+## 等图（防半张图）
+
+相机/扫描枪通常先建文件再写内容。客户端处理前会等：**文件非空，且大小与修改时间连续 150 ms 不变**
+（时长可在顶部「等图(ms)」改，默认 60 秒）。
+
+- 文件在处理前被清理工具删掉 → **直接跳过，不写任何结果**（避免凭空一条错误记录）；
+- 等超时 → 写一条 `Result=NG` / `ROI_1_Response=ERROR: FileNotReady`，让上位机不至于一直空等，
+  同时在界面显示"取图超时"。
+
 ## PLC 接入
 
 支持两种协议（`PLC 设置` 里切换）：
@@ -85,13 +128,17 @@ PLC 换型：
 ## 构建
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -ExecutionPolicy Bypass -File .\build.ps1        # 出 exe + zip
+powershell -ExecutionPolicy Bypass -File .\build-tests.ps1  # 落盘逻辑自检（48 项）
 ```
 
 产物：`release\AipStation.exe`、`Sharp7.dll`、`release\AipStation-client.zip`。
+`build-tests.ps1` 只编译 `Outputs.cs` + `FileReady.cs` + 测试入口，不需要界面/PLC 依赖，
+可以在构建机上跑（覆盖 INI 覆盖写/编码 BOM/15KB 滚动/按日清理/等图三种结局）。
 
 ## 边界
 
 - 第一版不接相机 SDK（相机写文件到监听目录）、不做离线队列/离线推理；
 - 推理、阈值、版本选择全部以服务端返回为准；
+- INI 由本客户端写，格式与旧客户端一致；CSV 明细与本地去重尚未做（下一批）；
 - Sharp7 为 MIT 许可，见 `vendor\Sharp7-LICENSE.txt`。

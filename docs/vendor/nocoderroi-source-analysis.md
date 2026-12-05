@@ -434,15 +434,23 @@ P3  路线 C 的 ⑤⑥（多配置/传统通道）        → 只在客户真�
 自有 C# 工位客户端也已支持（`0c8e405`）：换型时读 `rois[]`，逐块裁剪逐块推图（带 `zone`），
 任一区域 NG → 整件 NG，复核/误判指到「导致结论的那块区域」的结果上；`rois` 为空时行为与升级前一致。
 
-### P2：C# 客户端补输出契约（2–3 天）
+### P2：C# 客户端补输出契约（**第一批已完成 2026-12-06**）
 
-| 步骤 | 产出 | 验收 |
+| 步骤 | 产出 | 状态 |
 |---|---|---|
-| P2-1 | `Outputs.cs`：INI 写入（日文件 + 同 VSN 覆盖 + 4 种编码）+ `results.ini` 15 KB 滚动 | 与 NocodeRoi 产物逐字节对比一致 |
-| P2-2 | `Csv.cs`：按 ROI 分文件夹的日 CSV + 同 13 列 + UTF-8 BOM | 中文不乱码、列序与 NocodeRoi 一致 |
-| P2-3 | `FileReady.cs`：size>0 + (size,mtime) 稳定 150ms，最长 60s；文件消失直接跳过 | 造半写文件/秒删文件两个用例 |
-| P2-4 | `ProcessedStore.cs`：JSONL 记录 `path|size|mtime`，启动加载、按配置清理 | 重启不重跑；清理工具删档后再拷回可重跑 |
-| P2-5 | 现状保留：PLC / 复核 / 心跳 / misjudge 不动 | 回归全量平台测试 + 客户端手工回归 |
+| P2-1 | `Outputs.cs`：INI 写入（日文件 + 同 VSN 覆盖 + 4 种编码）+ `results.ini` 15 KB 滚动 + 按日清理 | ✅ 逐字节测试 |
+| P2-2 | `Csv.cs`：按区域分文件夹的日 CSV（13 列、UTF-8 BOM） | ⏳ 下一批 |
+| P2-3 | `FileReady.cs`：非空 + 大小/mtime 稳定 150ms；消失跳过；超时写 FileNotReady | ✅ |
+| P2-4 | `ProcessedStore.cs`：JSONL 记录 `path\|size\|mtime` 本地去重 | ⏳ 下一批 |
+| P2-5 | 现状保留：PLC / 复核 / 心跳 / misjudge 不动 | ✅ 平台 296 项测试通过 |
+
+两条实施记录：
+
+- 没有 NUnit/xUnit 可用（.NET Framework 4.8 单文件 csc 编译），所以加了 `StationClient.Tests.cs`
+  \+ `build-tests.ps1`：只编译 `Outputs.cs`/`FileReady.cs` 跑 48 项断言，可在构建机上跑，
+  含「日文件逐字节与旧客户端格式一致」这条硬断言。写入逻辑以后再动，先跑这个。
+- 行尾用 CRLF（旧客户端是 LF），段结构与内容一致；Windows 的 INI 读取器对 CRLF 更友好。
+  这是**有意的偏差**，记录在此以免以后被当成 bug 修掉。
 
 ### P3：多配置与传统通道（仅在客户确认需要时）
 

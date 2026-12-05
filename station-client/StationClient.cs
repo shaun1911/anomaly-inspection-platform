@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -31,6 +32,14 @@ namespace AipStation
         public string Code = "VPTXDF-18B955-CP";
         public string Batch = "";
         public string WatchDir = "";
+        /// <summary>INI 输出目录；空 = 不写 INI（演示/调试时不会往盘上落垃圾）。</summary>
+        public string IniDir = "";
+        public string IniTemplate = "{yyyy-MM-dd}.ini";
+        /// <summary>Utf8NoBom | Utf8Bom | Utf16LEBom | Gbk</summary>
+        public string IniEncoding = "Utf8NoBom";
+        public int IniRetentionDays = 7;
+        /// <summary>等待图片写完的最长时间；超时写一条取图失败结果，避免上位机空等。</summary>
+        public int FileReadyMs = 60000;
 
         public static string ConfigPath
         {
@@ -228,6 +237,10 @@ namespace AipStation
         private readonly TextBox _txtStation;
         private readonly TextBox _txtCode;
         private readonly TextBox _txtBatch;
+        private TextBox _txtIniDir;
+        private ComboBox _cmbIniEnc;
+        private NumericUpDown _numIniKeep;
+        private NumericUpDown _numFileReady;
         private readonly Label _lblStatus;
         private readonly Label _lblConfig;
         private readonly Label _lblPending;
@@ -268,7 +281,7 @@ namespace AipStation
 
             _cfg = StationConfig.Load();
 
-            var top = new Panel { Dock = DockStyle.Top, Height = 140, BackColor = Color.FromArgb(247, 248, 250) };
+            var top = new Panel { Dock = DockStyle.Top, Height = 172, BackColor = Color.FromArgb(247, 248, 250) };
 
             top.Controls.Add(MakeLabel("服务器", 12, 14));
             _txtServer = MakeText(_cfg.Server, 70, 10, 230);
@@ -316,6 +329,31 @@ namespace AipStation
             _btnPlc = MakeButton("PLC 连接", 860, 100, 100);
             _btnPlc.Click += (s, e) => TogglePlc();
             top.Controls.Add(_btnPlc);
+
+            // 结果落盘与等图（上位机读 INI；空目录 = 不写）
+            top.Controls.Add(MakeLabel("INI 输出", 12, 134, 64));
+            _txtIniDir = MakeText(_cfg.IniDir, 78, 130, 330);
+            top.Controls.Add(_txtIniDir);
+            var btnIniDir = MakeButton("选择目录", 412, 128, 84);
+            btnIniDir.Click += (s, e) => ChooseIniDir();
+            top.Controls.Add(btnIniDir);
+            top.Controls.Add(MakeLabel("编码", 504, 134, 36));
+            _cmbIniEnc = new ComboBox { Left = 544, Top = 130, Width = 140, DropDownStyle = ComboBoxStyle.DropDownList };
+            _cmbIniEnc.Items.AddRange(new object[] { "Utf8NoBom", "Utf8Bom", "Utf16LEBom", "Gbk" });
+            _cmbIniEnc.SelectedItem = IniResultWriter.ParseEncoding(_cfg.IniEncoding);
+            top.Controls.Add(_cmbIniEnc);
+            top.Controls.Add(MakeLabel("保留天", 694, 134, 54));
+            _numIniKeep = new NumericUpDown { Left = 752, Top = 130, Width = 56, Minimum = 1, Maximum = 365, Value = Math.Max(1, Math.Min(365, _cfg.IniRetentionDays)) };
+            top.Controls.Add(_numIniKeep);
+            top.Controls.Add(MakeLabel("等图(ms)", 818, 134, 62));
+            _numFileReady = new NumericUpDown { Left = 884, Top = 130, Width = 76, Minimum = 500, Maximum = 600000, Increment = 500, Value = Math.Max(500, Math.Min(600000, _cfg.FileReadyMs)) };
+            top.Controls.Add(_numFileReady);
+            top.Controls.Add(new Label
+            {
+                Left = 972, Top = 134, Width = 300, Height = 22,
+                Text = "每天一个 yyyy-MM-dd.ini；同件号覆盖",
+                ForeColor = Color.FromArgb(120, 126, 134)
+            });
 
             var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 700 };
             var imagePanel = split.Panel1;
@@ -418,6 +456,10 @@ namespace AipStation
                 _cfg.Station = _txtStation.Text.Trim();
                 _cfg.Code = _txtCode.Text.Trim();
                 _cfg.Batch = _txtBatch.Text.Trim();
+                if (_txtIniDir != null) _cfg.IniDir = _txtIniDir.Text.Trim();
+                if (_cmbIniEnc != null) _cfg.IniEncoding = Convert.ToString(_cmbIniEnc.SelectedItem);
+                if (_numIniKeep != null) _cfg.IniRetentionDays = (int)_numIniKeep.Value;
+                if (_numFileReady != null) _cfg.FileReadyMs = (int)_numFileReady.Value;
                 _cfg.Save();
             }
             catch { }
@@ -509,6 +551,30 @@ namespace AipStation
             }
         }
 
+        private void ChooseIniDir()
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = "选择 INI 结果目录（上位机读取的位置）";
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    _txtIniDir.Text = dlg.SelectedPath;
+                    SaveConfig();
+                    _lblStatus.Text = "INI 输出：" + _cfg.IniDir;
+                }
+            }
+        }
+
+        /// <summary>写一条 INI 结果；返回错误文本（null 表示成功或未启用）。</summary>
+        private string WriteIniResult(string vsn, string overall, List<IniRoiEntry> rois)
+        {
+            if (string.IsNullOrEmpty(_cfg.IniDir)) return null;
+            string error;
+            IniResultWriter.Write(_cfg.IniDir, _cfg.IniTemplate, _cfg.IniEncoding,
+                _cfg.IniRetentionDays, vsn, overall, rois, DateTime.Now, out error);
+            return error;
+        }
+
         private void ToggleWatch()
         {
             if (_watcher != null)
@@ -582,11 +648,31 @@ namespace AipStation
             _btnReport.Enabled = false;
             _btnReviewOk.Enabled = false;
             _btnReviewNg.Enabled = false;
-            SetResult("判定中…", Color.FromArgb(235, 237, 241), Color.FromArgb(60, 64, 72));
+            SetResult("等待图片写入…", Color.FromArgb(235, 237, 241), Color.FromArgb(60, 64, 72));
             var temps = new List<string>();
+            string part = Path.GetFileNameWithoutExtension(path);
             try
             {
-                string part = Path.GetFileNameWithoutExtension(path);
+                FileReadyState ready = await FileReady.WaitAsync(path, _cfg.FileReadyMs);
+                if (ready == FileReadyState.Vanished)
+                {
+                    // 排队时还在，轮到它已经被清理工具删了：跳过，不写结果
+                    SetResult("已跳过", Color.FromArgb(235, 237, 241), Color.FromArgb(90, 96, 104));
+                    _lblDetail.Text = "文件在处理前被删除，已跳过（不写任何结果）。";
+                    return 3;
+                }
+                if (ready == FileReadyState.TimedOut)
+                {
+                    var errRois = new List<IniRoiEntry>();
+                    errRois.Add(new IniRoiEntry { Key = "", Name = "", Result = "NG", Response = "ERROR: FileNotReady" });
+                    string writeError = WriteIniResult(part, "NG", errRois);
+                    SetResult("取图超时", Color.FromArgb(252, 228, 228), Color.FromArgb(198, 40, 40));
+                    _lblDetail.Text = "等待图片写入超时（" + _cfg.FileReadyMs + " ms）：" + path
+                        + (writeError == null ? "\n已写 INI 失败结果，上位机不会空等。" : "\n" + writeError);
+                    return 3;
+                }
+
+                SetResult("判定中…", Color.FromArgb(235, 237, 241), Color.FromArgb(60, 64, 72));
                 string batch = string.IsNullOrEmpty(_cfg.Batch) ? "B-" + DateTime.Now.ToString("yyyyMMdd") : _cfg.Batch;
 
                 // 多区域：按 rois[] 逐块裁剪、逐块判定；单区域：沿用 roi_rect（或整图）
@@ -670,6 +756,24 @@ namespace AipStation
                 _btnReviewOk.Enabled = true;
                 _btnReviewNg.Enabled = true;
                 _history.Rows.Insert(0, DateTime.Now.ToString("HH:mm:ss"), part, _resultLabel, _resultScore.ToString("0.000"), worst.Action);
+
+                // INI：上位机读的那一份；按区域逐条写，格式与旧客户端一致
+                var iniRois = new List<IniRoiEntry>();
+                foreach (var o in outcomes)
+                {
+                    bool ok = o.Label == "ok";
+                    iniRois.Add(new IniRoiEntry
+                    {
+                        Key = o.Key,
+                        Name = o.Name,
+                        Result = ok ? "OK" : "NG",
+                        Response = string.Format(CultureInfo.InvariantCulture,
+                            "Classification: {0};{1:0.00000};{2}", ok ? "OK" : "NG", o.Score, ok ? "1.0" : "0.0")
+                    });
+                }
+                string iniError = WriteIniResult(part, _resultLabel == "ok" ? "OK" : "NG", iniRois);
+                if (iniError != null) _lblDetail.Text += "\nINI：" + iniError;
+
                 await RefreshPendingAsync();
                 return _resultLabel == "ok" ? 0 : _resultLabel == "ng" ? 1 : 2;
             }
