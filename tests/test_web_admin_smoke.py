@@ -63,6 +63,29 @@ def test_global_error_surface_present():
     assert 'addEventListener("error"' in script
 
 
+def test_element_ids_referenced_exist():
+    """JS 里 $("id") 引用的元素必须在 HTML/模板里真的存在。
+
+    这是「改模板忘了改代码」那道最常见的坑：id 改了，$("旧id") 返回 null，
+    绑定悄悄失效或整页抛错。用静态比对提前拦住，不需要跑浏览器。
+
+    动态生成的 id（pageSizeSelect / ui.pager 传进去的那个）本来就不在源码里，
+    按调用点补进「已知」集合。
+    """
+    script = _script()
+    text = HTML.read_text(encoding="utf-8")
+    known = set(re.findall(r'id="([A-Za-z][\w-]*)"', text))
+    known |= set(re.findall(r'pageSizeSelect\("([A-Za-z][\w-]*)"\)', script))
+    for call in re.findall(r'ui\.pager\(([^)]*)\)', script):
+        for name in re.findall(r'"([A-Za-z][\w-]*)"', call):
+            known.add(name)
+    referenced = set(re.findall(r'\$\("([A-Za-z][\w-]*)"\)', script))
+    # 走 on() 挂事件的元素同样需要存在（这些已经不再用 $("id") 取）
+    referenced |= set(re.findall(r'(?<![\w.])on\("([A-Za-z][\w-]*)"', script))
+    missing = sorted(referenced - known)
+    assert not missing, f"这些 id 被 JS 引用，但页面上没有: {missing}"
+
+
 def test_render_snapshots_match_baseline():
     """14 条路由逐页渲染，与基线结构一致。
 

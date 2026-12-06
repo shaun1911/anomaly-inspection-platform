@@ -23,12 +23,16 @@ def client(tmp_path, monkeypatch):
 
 def _case(client, tmp_path, name: str) -> int:
     img = tmp_path / name
-    shade = (abs(hash(name)) % 200) + 20
+    # 用文件名里的序号算灰度，别用 hash()：hash 每个进程随机化，两次取模可能撞到同一个
+    # 灰度 → 判例按图去重 → POST 返回 409 → 下面的 ["id"] 偶发 KeyError。
+    index = int("".join(ch for ch in name if ch.isdigit()) or "0")
+    shade = (index * 32 % 200) + 20
     Image.new("RGB", (16, 16), (shade, shade, shade)).save(img)
     r = client.post(
         "/api/cases",
         json={"code": "AB-1", "crop_path": str(img), "verdict": "ok", "adjudicator": "z"},
     )
+    assert r.status_code in (200, 201), r.text
     return r.json()["id"]
 
 
