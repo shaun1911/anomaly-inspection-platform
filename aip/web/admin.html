@@ -1820,8 +1820,7 @@ async function renderQuality() {
           <thead><tr><th scope="col">#</th><th scope="col">编码</th><th scope="col">件号</th><th scope="col">分数</th><th scope="col">原因</th><th scope="col">暂缓人</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
           <tbody id="skippedRows"></tbody></table>
       </div>
-      ${items.length === 0 ? `
-        <div class="empty">没有待处理的件。<b>什么时候会有</b>：判定为 NG 或灰区、且还没人确认时。</div>` : `
+      ${items.length === 0 ? ui.empty("没有待处理的件。<b>什么时候会有</b>：判定为 NG 或灰区、且还没人确认时。") : `
         <div class="review">
           <div class="review-list">
             <div class="review-list-head">待复核 <span class="pill">${items.length}</span></div>
@@ -2271,25 +2270,21 @@ async function renderSettings() {
         这里把模型路径映射到编码；判定、门禁、复核、判例全部走平台同一条链路。
         旧客户端第三段只回 1.0/0.0，<b>判定权在平台</b>，客户端阈值不再生效。
       </p>
-      <table><caption class="sr-only">旧协议模型路径映射</caption>
-        <thead><tr><th scope="col">模型路径</th><th scope="col">编码</th><th scope="col">站位</th><th scope="col">区域</th><th scope="col">启用</th><th scope="col"></th></tr></thead>
-        <tbody>
-          ${maps.length ? maps.map(m => `<tr>
+      ${ui.table("旧协议模型路径映射", ["模型路径", "编码", "站位", "区域", "启用", ""],
+        maps.length ? maps.map(m => `<tr>
             <td><code>${esc(m.model_path)}</code><div class="muted">${esc(m.updated_by || "")} ${m.updated_at ? fmtTime(m.updated_at) : ""}</div></td>
             <td>${esc(m.code)}</td>
             <td>${m.station ? esc(m.station) : `<span class="muted">legacy</span>`}</td>
             <td>${m.zone_key ? esc(m.zone_key) : `<span class="muted">—</span>`}</td>
             <td>${m.active ? "启用" : `<span class="muted">停用</span>`}</td>
             <td><button class="ghost" data-legacy-del="${m.id}">删除</button></td>
-          </tr>`).join("") : `<tr><td colspan="6" class="muted">还没有映射。左框填旧客户端里的模型路径，右框填平台编码。</td></tr>`}
-        </tbody></table>
-      <div class="filterbar" style="margin:10px 0 0">
+          </tr>`).join("") : `<tr><td colspan="6" class="muted">还没有映射。左框填旧客户端里的模型路径，右框填平台编码。</td></tr>`)}
+      ${ui.filterBar(`
         <input id="legacyModel" placeholder="模型路径，例如 D:\models\cp-v4.onnx" style="flex:2;min-width:240px" aria-label="模型路径">
         <input id="legacyCode" placeholder="编码" list="legacyCodes" style="flex:1;min-width:130px" aria-label="编码">
         <input id="legacyStation" placeholder="站位（可空）" style="width:120px" aria-label="站位">
         <input id="legacyZone" placeholder="区域（可空）" style="width:110px" aria-label="区域键">
-        <button class="act" id="legacyAdd">保存映射</button>
-      </div>
+        <button class="act" id="legacyAdd">保存映射</button>`)}
       <datalist id="legacyCodes">
         ${(Array.isArray(codes) ? codes : []).slice(0, 500).map(c => `<option value="${esc(c.code)}"></option>`).join("")}
       </datalist>
@@ -2327,10 +2322,9 @@ async function renderSettings() {
             <span>${esc(g)}</span><span class="pill">${groupCount(g)}</span></button>`).join("")}
         </nav>
         <div class="settings-body">
-          <div class="filterbar">
+          ${ui.filterBar(`
             <input id="set_q" placeholder="搜索全部设置项（跨组）" aria-label="搜索全部设置项" style="max-width:280px">
-            <button class="ghost" id="setGroupDefaults" title="把本组所有项改回默认值（仍需保存）">本组恢复默认</button>
-          </div>
+            <button class="ghost" id="setGroupDefaults" title="把本组所有项改回默认值（仍需保存）">本组恢复默认</button>`)}
           <p class="muted settings-help">${esc(GROUP_HELP[group] || "")}　改动先暂存，点底部「保存修改」才生效。</p>
           <table><caption class="sr-only">${esc(group)} 配置</caption>
             <thead><tr><th scope="col">项</th><th scope="col">当前值</th><th scope="col">默认</th><th scope="col">最后修改</th></tr></thead>
@@ -3011,7 +3005,7 @@ async function renderCases() {
         有 ${conflicts.length} 条冲突：同图被判过不同结论，需人工裁决。
       </div>` : ""}
 
-      ${rows.length === 0 ? `<div class="empty">还没有判例。<b>为什么要有</b>：判例是训练数据来源，也是"这张为什么这么判"的证据。</div>` : `
+      ${rows.length === 0 ? ui.empty(`还没有判例。<b>为什么要有</b>：判例是训练数据来源，也是"这张为什么这么判"的证据。`) : `
       <div class="table-wrap cases-table"><table><caption class="sr-only">判例列表</caption>
         <thead><tr>
           <th scope="col"><input type="checkbox" id="chkAll" aria-label="全选当前页"></th>
