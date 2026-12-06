@@ -89,6 +89,8 @@ onAll(selector, handler)  // 批量挂，返回绑定数量（0 = 选择器与�
 
 ## 5. 迁移配方（以后新增页面照这个做）
 
+0. **每改完一页立刻提交**（快照绿 + 测试绿）。这一轮踩过：改到一半做变异验证，随手
+   `git checkout -- aip/web/admin.html` 把未提交的 5 个页面改动一起冲掉了，只能重做。
 1. 跑 `node scripts/web_snapshot.mjs` 确认基线是绿的
 2. 找出该页的 `<table><caption…<thead>…<tbody>${rows}</tbody></table>`，把行体提成 `const rows = …map(…).join("")`
 3. 表格/空态/筛选条/分页条换成 `ui.*`；**表头文字逐字照抄**
