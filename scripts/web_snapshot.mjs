@@ -34,6 +34,7 @@ const ROUTES = [
 ];
 
 const write = process.argv.includes("--write");
+const dump = process.argv.includes("--dump");
 
 function extractScript(html) {
   const blocks = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -274,6 +275,12 @@ async function main() {
     fs.mkdirSync(path.dirname(BASELINE), { recursive: true });
     fs.writeFileSync(BASELINE, JSON.stringify(snapshots, null, 1) + "\n", "utf8");
     console.log(`baseline written: ${ROUTES.length} routes -> ${path.relative(ROOT, BASELINE)}`);
+    return;
+  }
+
+  if (dump) {
+    // 给 scripts/web_preview.mjs 用：把逐页渲染结果吐出来，拼成一张能直接打开的样张
+    console.log(JSON.stringify(snapshots));
     return;
   }
 

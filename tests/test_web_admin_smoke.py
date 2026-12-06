@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -84,6 +85,24 @@ def test_element_ids_referenced_exist():
     referenced |= set(re.findall(r'(?<![\w.])on\("([A-Za-z][\w-]*)"', script))
     missing = sorted(referenced - known)
     assert not missing, f"这些 id 被 JS 引用，但页面上没有: {missing}"
+
+
+def test_stylesheet_is_valid_css():
+    """内联 CSS 的静态体检（两个页面都查）。
+
+    没有浏览器时，一处 `//` 注释、一个漏掉的 `}`、一个没声明的 var()，都不会报错，
+    只是让浏览器**静默丢掉后面整条规则**——肉眼很难发现，这里先兜一层。
+    """
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "check_admin_css.py")],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+    )
+    assert result.returncode == 0, (result.stdout or "") + (result.stderr or "")
 
 
 def test_render_snapshots_match_baseline():

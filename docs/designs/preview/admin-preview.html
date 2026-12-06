@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIP 管理后台 · 样式样张（Basecamp 语汇）</title>
+<style>
+
+/* Hallmark stamp · 2026-11-15 · system: project tokens, no theme dealt · build: restyle (audit follow-up) · critique: dense ops console, structure kept */
+/* 2026-12-06 · 视觉改按 basecamp/DESIGN.md 的语汇：六种近白画布（按页面换纸色）、
+   单一动作色（蓝）、标记笔黄只用于「下一步」这类系统提示、深度靠五层纸叠阴影 + 内嵌 ring
+   而不是边框、表头与键名用等宽大写、暗色模式里标记笔翻成紫。结构一行未动。 */
+/* waive 56 · thead sticky lives inside .table-wrap, not the page; aside/header sticky in separate grid columns */
+/* waive 24b · 2px spacing grid kept for a dense ops console; 4px baseline where it matters */
+/* waive 38iii · count badges in section heads are data, not accent words */
+  :root{
+    color-scheme: light dark;
+
+    /* —— 颜色：一个动作色、纸、墨、三个单用途信号 —— */
+    --brand:#2377d2;                 /* Basecamp Blue：所有可点的东西 */
+    --on-brand:#ffffff;
+    --ok:light-dark(#19874d,#4cc38a);    /* 状态绿：只做状态点/状态标签，不当按钮标题 */
+    --warn:light-dark(#a8700f,#e0a33a);  /* 灰区：单一用途信号 */
+    --bad:light-dark(#dd5942,#f0796a);
+
+    /* —— 纸与墨 —— */
+    --canvas:light-dark(#f5faf6,#0b151b);   /* 默认画布（薄荷），按页面换 tint */
+    --sheet:light-dark(#ffffff,#1b2930);    /* 白纸：所有卡片/面板 */
+    --g1:var(--sheet);
+    --g2:light-dark(#f4f5f5,#131f25);       /* 纸上再压一层：表头、输入框底 */
+    --g3:light-dark(#eaebec,#2a3a44);       /* hairline：唯一允许的分隔线 */
+    --t1:light-dark(#29353c,#e1e5e8);       /* 墨：正文与标题，绝不用纯黑 */
+    --t2:light-dark(#6d767b,#a7b2ba);
+    --t3:light-dark(#858e94,#8a949c);
+    --marker:light-dark(#ffdc74,#5d4186);   /* 标记笔：黄；暗色翻紫 */
+    --marker-ink:light-dark(#29353c,#efe6ff);
+    --edge:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.09));
+    --ring:light-dark(rgba(35,119,210,.45),rgba(35,119,210,.6));
+    --row-hover:light-dark(#f7f9fb,#202c35);
+
+    /* —— 深度：五层同 alpha、逐层收紧（负 spread），不用边框 —— */
+    --shadow-1:0 1px 1px rgba(0,0,0,.04),0 2px 2px -1px rgba(0,0,0,.04),0 4px 6px -2px rgba(0,0,0,.04),0 8px 12px -4px rgba(0,0,0,.04),0 16px 24px -8px rgba(0,0,0,.04);
+    --shadow-2:0 1px 1px rgba(0,0,0,.06),0 2px 3px -1px rgba(0,0,0,.06),0 5px 8px -2px rgba(0,0,0,.06),0 10px 16px -4px rgba(0,0,0,.06),0 20px 32px -8px rgba(0,0,0,.06);
+    --shadow-3:0 2px 3px rgba(0,0,0,.10),0 4px 6px -1px rgba(0,0,0,.10),0 8px 12px -2px rgba(0,0,0,.10),0 16px 24px -6px rgba(0,0,0,.10),0 28px 44px -10px rgba(0,0,0,.18);
+    --shadow-pop:var(--shadow-2);
+    --shadow-bar:0 -6px 20px rgba(0,0,0,.08);
+    --backdrop:rgba(11,21,27,.55);
+
+    /* —— 字体：Graphik → 系统无衬线；两种等宽合并成一个等宽栈（标签/键名/数字） —— */
+    --sans:system-ui,-apple-system,"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"Cascadia Mono","Segoe UI Mono",Consolas,"Microsoft YaHei UI",monospace;
+
+    /* —— 半径跟着字号走：0.75em 是基准 —— */
+    --radius:.75em;
+    --radius-sm:.5em;
+
+    accent-color: var(--brand);
+    scrollbar-color: light-dark(rgba(0,0,0,.18),rgba(255,255,255,.22)) transparent;
+  }
+
+  /* 六种近白纸色，一页一种；组件不感知画布，所以换纸不用改组件 */
+  body[data-page="catalog"],body[data-page="code"]{--canvas:light-dark(#fcf7ff,#0b151b)}
+  body[data-page="quality"],body[data-page="review-history"]{--canvas:light-dark(#f5f9ff,#0b151b)}
+  body[data-page="cases"],body[data-page="datasets"]{--canvas:light-dark(#fff9f5,#0b151b)}
+  body[data-page="feedback"]{--canvas:light-dark(#fef3f3,#0b151b)}
+  body[data-page="system"],body[data-page="settings"],body[data-page="training"]{--canvas:light-dark(#f6f6f6,#0b151b)}
+
+  *{box-sizing:border-box}
+  html[data-theme="light"]{color-scheme:light}
+  html[data-theme="dark"]{color-scheme:dark}
+  html[data-theme="auto"]{color-scheme:light dark}
+  html{background:light-dark(#f6f6f6,#0b151b);overflow-x:clip}
+  /* 纸在画布上：body 承载纸色，字号流体（无字号断点），字距按 basecamp 的比例收紧 */
+  body{margin:0;background:var(--canvas);color:var(--t1);overflow-x:clip;
+    font:max(14px,1.04vw)/1.55 var(--sans);letter-spacing:-.01875em;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  :focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
+  button:active,a.ghost:active{transform:translateY(1px)}
+  button:disabled,button[disabled]{opacity:.5;cursor:not-allowed}
+  button:disabled:active{transform:none}
+  code,kbd,samp,.mono{font-family:var(--mono);letter-spacing:0}
+
+  /* 导航：透明浮在画布上，墨色文字，只有当前项用蓝 + 纸片；不是「一整块侧栏面板」 */
+  .shell{display:grid;grid-template-columns:196px 1fr;min-height:100vh}
+  aside{background:transparent;border-right:1px solid var(--g3);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+  .logo{display:flex;align-items:center;gap:8px;padding:4px 10px 18px;font-weight:600;letter-spacing:-.0225em}
+  .logo i{width:9px;height:9px;border-radius:2px;background:var(--brand);display:inline-block}
+  .nav-ico{width:16px;height:16px;flex:0 0 auto;opacity:.6}
+  nav a:hover .nav-ico,nav a[aria-current="page"] .nav-ico{opacity:1}
+  nav a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);
+    color:var(--t2);text-decoration:none;font-size:13px;margin-bottom:2px;line-height:1.35;letter-spacing:-.01em}
+  nav a:hover{background:light-dark(rgba(0,0,0,.035),rgba(255,255,255,.05));color:var(--t1)}
+  /* 当前项：白纸片 + 蓝色细条，不用整块深色底 */
+  nav a[aria-current="page"]{background:var(--sheet);color:var(--t1);font-weight:600;
+    box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-1);position:relative}
+  nav a[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;
+    border-radius:2px;background:var(--brand)}
+  nav .group{margin:18px 10px 6px;padding-top:12px;border-top:1px solid var(--g3);
+    font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+  nav .group:first-of-type{border-top:0;padding-top:0;margin-top:10px}
+  .side-foot{margin-top:20px;padding:10px;border-top:1px solid var(--g3);font-size:11px;color:var(--t3)}
+  .side-foot a{color:var(--t2);text-decoration:none;border-bottom:1px dotted var(--g3)}
+  .side-foot a:hover{color:var(--t1)}
+
+  /* 顶栏：纸片 + 极淡阴影，不画下边框 */
+  header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--sheet);
+    position:sticky;top:0;z-index:4;
+    box-shadow:0 1px 0 light-dark(rgba(0,0,0,.05),rgba(255,255,255,.06)),0 6px 16px -12px rgba(0,0,0,.25)}
+  header h1{font-size:15px;margin:0;font-weight:600;white-space:nowrap;text-wrap:balance;letter-spacing:-.0225em}
+  .search{flex:1;max-width:420px;position:relative}
+  .search-drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:var(--sheet);
+    border-radius:var(--radius);padding:6px;max-height:360px;overflow:auto;
+    box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-2)}
+  .search-group{padding:6px 8px 2px;font-family:var(--mono);font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+  .search-item{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:13px}
+  .search-item:hover,.search-item.on{background:var(--g2)}
+  .search-item .muted{margin-left:auto}
+  .search-keys{padding:6px 8px 2px;margin-top:4px;border-top:1px solid var(--g3);
+    font-size:12px;color:var(--t2)}
+  .search input{width:100%;background:var(--g2);border:1px solid transparent;color:var(--t1);
+    border-radius:var(--radius-sm);padding:8px 12px;font-size:13px;box-shadow:inset 0 0 0 1px var(--edge)}
+  .search input:focus{box-shadow:inset 0 0 0 1px var(--brand),0 0 0 3px var(--ring)}
+  .theme-sel{background:transparent;color:var(--t1);border:1px solid var(--edge);border-radius:var(--radius-sm);
+    padding:4px 8px;font-size:13px;min-height:30px;width:auto;flex:0 0 auto}
+  /* 计数徽章 = 数据，不是强调：等宽小字，纸上压一层淡底 */
+  .pill{padding:3px 9px;border-radius:2.5px;background:var(--g2);color:var(--t2);
+    font-family:var(--mono);font-size:11.5px;letter-spacing:0;white-space:nowrap}
+
+  #progress{position:fixed;left:0;right:0;top:0;height:3px;z-index:50;background:var(--brand);
+    transform-origin:left;animation:prog 900ms ease-in-out infinite}
+  #progress[hidden]{display:none}
+  @keyframes prog{0%{transform:scaleX(.05);opacity:.7}50%{transform:scaleX(.6);opacity:1}100%{transform:scaleX(.95);opacity:.8}}
+  main{padding:18px 22px 40px;display:grid;gap:14px;align-content:start;max-width:1600px;margin:0 auto;width:100%}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
+  /* 卡片 = 浮在纸色画布上的白纸片：内嵌 ring + 五层阴影，没有边框 */
+  .card{background:var(--sheet);text-decoration:none;color:inherit;display:block;padding:14px 16px;
+    border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-1)}
+  .card b{display:block;font-size:max(24px,2.1vw);line-height:1.1;margin-top:6px;font-weight:600;
+    font-variant-numeric:tabular-nums;letter-spacing:-.0225em}
+  .card span{color:var(--t3);font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em}
+  .card.warn b{color:var(--warn)}
+  .card.bad b{color:var(--bad)}
+
+  /* 章节 = 一张纸；标题是「备忘录标题」：大、紧、无衬线，下面不加分隔线 */
+  section{background:var(--sheet);border-radius:var(--radius);padding:18px 20px;
+    box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-1)}
+  h2{font-size:max(16px,1.15vw);margin:0 0 14px;color:var(--t1);font-weight:600;
+    display:flex;align-items:center;gap:10px;text-wrap:balance;letter-spacing:-.0225em}
+  h2 .pill{font-weight:400;color:var(--t2);background:transparent;box-shadow:none;padding:0}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{font-variant-numeric:tabular-nums}
+  .table-wrap{overflow:auto;max-height:calc(100vh - 230px);border-radius:var(--radius-sm)}
+  .table-wrap thead th{position:sticky;top:1px;z-index:1;background:var(--sheet)}
+  /* 表头 = 等宽大写标签；行之间只有 1px hairline，没有竖线、没有表头底色块 */
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--g3)}
+  th{color:var(--t3);font-weight:400;font-family:var(--mono);font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+  td{letter-spacing:-.01125em}
+  tbody tr:hover{background:var(--row-hover)}
+  tbody tr[data-code]{cursor:pointer}
+  tbody tr:last-child td{border-bottom:0}
+
+  label{display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--t3);margin-bottom:5px}
+  input.missing,select.missing{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in oklab,var(--bad) 20%,transparent)}
+  .req{color:var(--bad)}
+  /* 输入框：白纸 + 内嵌 ring，聚焦时才出现蓝色（唯一动作色） */
+  input,select{width:100%;background:var(--sheet);color:var(--t1);border:0;
+    border-radius:var(--radius-sm);padding:9px 11px;font-size:13px;letter-spacing:-.01125em;
+    box-shadow:inset 0 0 0 1px var(--edge)}
+  input:hover,select:hover{box-shadow:inset 0 0 0 1px light-dark(rgba(0,0,0,.14),rgba(255,255,255,.16))}
+  input:focus,select:focus{outline:0;box-shadow:inset 0 0 0 1px var(--brand),0 0 0 3px var(--ring)}
+  input:user-invalid{border-color:var(--bad)}
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end;margin-bottom:14px}
+  .form button{width:100%}
+
+  /* 固定列宽表单：以 1920 为基准，整体靠左、不撑满
+     - 3 个输入列，每列 260-340px（不再用 1fr 拉伸）
+     - 按钮固定 180px，两个表单右边缘对齐
+     - 列间距 16px，整块最大宽度 1248px
+  */
+  .form-grid{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(260px, 340px)) 180px;
+    gap:16px;
+    align-items:end;
+    justify-content:start;
+    max-width:1248px;
+    margin-bottom:14px;
+  }
+  .form-grid input,.form-grid select{min-width:0;max-width:340px}
+  .form-grid > div[aria-hidden]{visibility:hidden}
+  .form-grid > div:last-child button{width:180px}
+  @media (max-width:1200px){
+    .form-grid{grid-template-columns:repeat(2, minmax(240px, 340px)) 180px}
+    .form-grid > div[aria-hidden]{display:none}
+    .form-grid > div:last-child{grid-column:1 / -1}
+  }
+  @media (max-width:700px){
+    .form-grid{grid-template-columns:1fr}
+    .form-grid > div:last-child button{width:100%}
+  }
+
+  /* 标签 = 印刷小标签（几乎方的角），不是圆胶囊；颜色只做单用途信号 */
+  .tag{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;
+    padding:2px 6px;border-radius:2.5px;display:inline-block;white-space:nowrap}
+  .tag.ok,.tag.assist{background:color-mix(in oklab,var(--ok) 14%,transparent);color:var(--ok)}
+  .tag.ng,.tag.disabled{background:color-mix(in oklab,var(--bad) 14%,transparent);color:var(--bad)}
+  .tag.gray,.tag.candidate,.tag.shadow{background:color-mix(in oklab,var(--warn) 16%,transparent);color:var(--warn)}
+
+  .muted{color:var(--t3);font-size:12px}
+  .empty{color:var(--t3);padding:22px 0;font-size:13px;line-height:1.9;letter-spacing:-.01125em}
+  /* 标记笔：只用在「下一步 / 怎么做」这类系统对操作员说的话上，硬边、无圆角 */
+  .empty b{color:var(--marker-ink);background:var(--marker);padding:1px 4px;border-radius:0;font-weight:600}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* 按钮：蓝色实心是唯一的「动作」；.ghost 是同等形状的文字按钮 */
+  button.act{background:var(--brand);color:var(--on-brand);border:0;border-radius:var(--radius-sm);
+    padding:10px 15px;cursor:pointer;font-size:13px;font-weight:600;letter-spacing:-.01125em;
+    box-shadow:var(--shadow-1)}
+  button.act:hover{background:light-dark(#1b68bd,#4b93e0)}
+  a.ghost,button.ghost{background:transparent;color:var(--t1);border:0;border-radius:var(--radius-sm);
+    padding:10px 13px;text-decoration:none;font-size:13px;display:inline-block;cursor:pointer;
+    letter-spacing:-.01125em}
+  a.ghost:hover,button.ghost:hover{background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.07))}
+  /* 正文里的链接：始终带下划线，不靠颜色单独表达（WCAG） */
+  main a{color:var(--brand);text-decoration:underline;text-decoration-thickness:max(1px,.07em);text-underline-offset:.08em}
+
+  .todo{display:flex;flex-direction:column;gap:8px}
+  .todo a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;background:var(--g2);color:var(--t1);text-decoration:none;font-size:13px}
+  .todo a:hover{outline:1px solid var(--g3)}
+  .todo .n{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+  .timeline{display:flex;flex-direction:column;gap:0}
+  .tl{display:grid;grid-template-columns:150px 90px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--g3);font-size:13px}
+  .tl time{color:var(--t3);font-variant-numeric:tabular-nums;font-size:12px}
+  .kind{font-size:12px;color:var(--t3)}
+  .review-page{padding:10px 12px}
+  .review-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:8px;margin:0 0 8px}
+  .review-bar select,.review-bar input{min-height:36px;width:100%;min-width:0;font-size:13px;padding:6px 8px}
+  .review{display:grid;grid-template-columns:360px 1fr;gap:14px;align-items:stretch;
+    height:calc(100vh - 200px);min-height:420px}
+  .review-list{background:var(--g1);border:1px solid var(--g3);border-radius:8px;padding:10px 12px;
+    display:flex;flex-direction:column;min-height:0}
+  .review-list-head{font-size:13px;color:var(--t2);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+  .review-hint{font-size:12px;margin-top:8px}
+  .review-detail{background:var(--g1);border:1px solid var(--g3);border-radius:8px;padding:10px 12px;
+    display:flex;flex-direction:column;min-height:0;overflow:auto}
+  .review-actions{display:flex;gap:10px;margin-top:4px}
+  .review-actions button{flex:1;min-height:38px}
+  .queue{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow:auto}
+  .item{display:flex;align-items:center;gap:8px;padding:9px;border-radius:8px;background:var(--g2);cursor:pointer;font-size:13px}
+  .item.on{outline:2px solid var(--brand)}
+  .refs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .refs h2{font-size:12px;margin:0 0 8px}
+  .refrow{display:flex;gap:8px;flex-wrap:wrap}
+  .refrow figure{margin:0;width:110px}
+  .refrow img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--g3);background:var(--g2)}
+  .refrow figcaption{font-size:12px;color:var(--t3);margin-top:4px;line-height:1.4}
+  .thumb{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--g3);background:var(--g2)}
+  .form-tight{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(260px, 340px)) 180px;
+    gap:16px;
+    align-items:end;
+    justify-content:start;
+    margin-bottom:14px;
+  }
+  .form-tight input,.form-tight select{min-width:0;max-width:340px}
+  .form-tight > div:last-child button{width:180px}
+  .input-with-action{display:flex;gap:8px;align-items:center}
+  .input-with-action input{flex:1}
+  .input-with-action button{min-height:34px;padding:6px 10px;white-space:nowrap}
+  .settings-layout{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+  .settings-nav{display:flex;flex-direction:column;gap:6px}
+  .settings-tab{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+    padding:10px 12px;border-radius:var(--radius-sm);border:0;background:transparent;
+    color:var(--t2);font-size:13px;cursor:pointer;text-align:left}
+  .settings-tab:hover{background:light-dark(rgba(0,0,0,.035),rgba(255,255,255,.05));color:var(--t1)}
+  /* 选中 = 蓝色 7.5% 洗一层 + 内嵌 ring（doc 里 plan-row-selected 的做法） */
+  .settings-tab.on{background:light-dark(#eff5fc,#1d2f42);color:var(--t1);font-weight:600;
+    box-shadow:inset 0 0 0 1px var(--edge)}
+  .settings-body{min-width:0}
+  .settings-body th{white-space:nowrap}
+  .row-group{display:none;margin-right:6px;font-size:11px}
+  body.set-searching .row-group{display:inline-block}
+  .row-reset{margin-left:6px;padding:2px 8px;min-height:26px;font-size:12px}
+  .page-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px;
+    border-bottom:1px solid var(--g3);padding-bottom:0}
+  .page-tab{background:transparent;color:var(--t2);border:0;border-bottom:2px solid transparent;
+    border-radius:0;padding:8px 12px;font-size:13px;cursor:pointer;letter-spacing:-.01125em}
+  .page-tab:hover{color:var(--t1)}
+  .page-tab.on{color:var(--t1);font-weight:600;border-bottom-color:var(--brand)}
+  .cases-table{max-height:calc(100vh - 430px);min-height:240px;border:1px solid var(--g3);border-radius:8px}
+  .cases-table table{margin:0}
+  .cases-table thead th{position:sticky;top:0;z-index:1;background:var(--g1)}
+  .shot.blind-shot{height:clamp(200px,34vh,380px);min-height:200px;flex:0 0 auto}
+  .blind-refs{flex-direction:row;flex-wrap:wrap;gap:14px;align-items:flex-start}
+  .blind-refs .ref-group{max-width:100%}
+  .chips{display:flex;flex-direction:column;gap:6px}
+  .chip-list{display:flex;flex-wrap:wrap;gap:6px;min-height:26px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:4px;background:var(--g2);border:1px solid var(--g3);
+    border-radius:999px;padding:2px 4px 2px 9px;font-size:12px}
+  .chip-del{border:0;background:transparent;color:var(--t3);cursor:pointer;font-size:14px;line-height:1;padding:0 4px}
+  .chip-del:hover{color:var(--bad)}
+  .chip-new{display:flex;gap:6px}
+  .chip-new .chip-input{flex:1;min-width:120px}
+  .settings-help{margin:0 0 10px;font-size:13px}
+  .row-dirty td{background:color-mix(in oklab,var(--brand) 7%,transparent)}
+  .storage-cards{display:flex;flex-direction:column;gap:10px}
+  .storage-card{border:1px solid var(--g3);border-radius:8px;padding:12px;background:var(--g1)}
+  .storage-card p{margin:2px 0 10px}
+  .storage-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .next-step{margin-top:12px;background:var(--g2);border:1px solid var(--g3);border-radius:6px;padding:10px 12px;font-size:13px}
+  .next-step b{color:var(--t1)}
+  .storage-tree summary{cursor:pointer;font-size:13px;color:var(--t2);margin-top:4px}
+  .storage-tree pre{background:var(--g1);border:1px solid var(--g3);border-radius:8px;
+    padding:10px 12px;font-size:12px;line-height:1.6;color:var(--t2);overflow:auto}
+  .cache-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:14px;padding:12px;border:1px solid var(--g3);border-radius:10px;background:var(--g2)}
+  @media (max-width:900px){.settings-layout{grid-template-columns:1fr}.settings-nav{flex-direction:row;flex-wrap:wrap}}
+  /* KPI 账本行（全站） */
+  .kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:0;
+    background:var(--g1);border:1px solid var(--g3);border-radius:6px;padding:12px 18px}
+  .kpi-row .card{border:0;border-left:1px solid var(--g3);border-radius:0;background:transparent;
+    padding:2px 18px}
+  .kpi-row .card:first-child{border-left:0;padding-left:2px}
+  .kpi-row .card span{font-size:12px;letter-spacing:.03em}
+  .kpi-row .card b{font-size:28px;line-height:1.15;margin-top:2px;font-weight:650}
+
+  .todo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .todo-card{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:8px;
+    border:1px solid var(--g3);background:var(--g2);text-decoration:none;color:inherit}
+  .todo-card:hover{border-color:var(--brand)}
+  .todo-title{font-size:13px;color:var(--t2)}
+  .todo-count{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .todo-card.warn .todo-count{color:var(--warn)}
+  .todo-card.bad .todo-count{color:var(--bad)}
+  .todo-hint{font-size:12px;color:var(--t3)}
+  .filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+  .filterbar input,.filterbar select{flex:0 0 auto}
+  .model-block{border:1px solid var(--g3);border-radius:8px;padding:0;margin-bottom:16px;background:var(--g1);overflow:hidden}
+  .model-head{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;background:var(--g2);border-bottom:1px solid var(--g3);flex-wrap:wrap}
+  .model-block table{margin:0}
+  td button{min-height:38px;padding:8px 14px}
+  .savebar[hidden]{display:none}
+  .savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;background:var(--g1);border:1px solid var(--g3);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow-bar)}
+  .savebar span{flex:1;color:var(--t2);font-size:13px}
+  .wiz-step{border:1px solid var(--g3);border-radius:10px;padding:14px;margin-bottom:10px;opacity:.6}
+  .wiz-step.cur{opacity:1;border-color:var(--brand);background:var(--g1)}
+  .wiz-step.done{opacity:1;border-color:color-mix(in oklab,var(--ok) 50%,transparent)}
+  .wiz-head{display:flex;align-items:center;gap:10px;font-size:14px}
+  .wiz-no{width:26px;height:26px;border-radius:50%;background:var(--g2);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .wiz-step.done .wiz-no{background:color-mix(in oklab,var(--ok) 25%,transparent);color:var(--ok)}
+  .wiz-step.cur .wiz-no{background:var(--brand);color:var(--on-brand)}
+  .wiz-body{margin-top:12px}
+  .chip-static{background:var(--g2);border:1px solid var(--g3);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--t2)}
+  .item .score{flex:0 0 76px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;color:var(--t2)}
+  .hero{display:grid;grid-template-columns:1fr clamp(240px, 32vh, 340px);gap:12px;align-items:stretch;flex:0 0 auto}
+  .hero-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .shot{background:var(--g2);border-radius:8px;min-height:170px;height:100%;flex:0 0 auto;position:relative;margin-bottom:12px;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px}
+  .shot img{position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+  .kv{display:grid;grid-template-columns:76px 1fr;gap:4px 12px;font-size:12px;line-height:1.5}
+  .kv.kv2{grid-template-columns:52px 1fr 64px 1fr}
+  .kv div:nth-child(odd){color:var(--t3)}
+  #rRefs{max-height:none;overflow:visible}
+  [hidden]{display:none !important}
+  .ref-strip{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .ref-group{display:flex;flex-direction:column;gap:4px}
+  .ref-thumbs{display:flex;gap:6px;flex-wrap:wrap}
+  .ref-strip figure{margin:0;width:clamp(108px, 15vh, 156px)}
+  .ref-strip img{width:clamp(108px, 15vh, 156px);height:clamp(108px, 15vh, 156px);object-fit:cover;
+    border-radius:var(--radius-sm);border:0;background:var(--g2);cursor:zoom-in;
+    box-shadow:inset 0 0 0 1px var(--edge)}
+  .ref-strip figcaption{display:none}
+  .ref-more{width:clamp(108px, 15vh, 156px);height:clamp(108px, 15vh, 156px);border-radius:6px;border:1px dashed var(--g3);
+    background:var(--g2);color:var(--t2);font-size:12px;cursor:pointer}
+  .ref-strip .tag{flex:0 0 auto}
+  .ref-strip .tag.ok{background:color-mix(in oklab,var(--ok) 16%,transparent);color:var(--ok)}
+  .ref-strip .tag.ng{background:color-mix(in oklab,var(--bad) 16%,transparent);color:var(--bad)}
+  .reasons{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .review-tip{font-size:13px;color:var(--t2);margin-top:8px;line-height:1.5;display:flex;gap:6px;align-items:center}
+  kbd{font-family:var(--mono);font-size:11px;color:var(--t1);background:var(--sheet);
+    border:1px solid var(--g3);border-bottom-width:2px;border-radius:3px;padding:1px 5px;white-space:nowrap}
+  .kbd-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--t2);
+    background:transparent;border:0;padding:0}
+  .reasons button{padding:6px 10px;font-size:12px;min-height:32px}
+  .review-detail .row button{min-height:38px}
+  .reasons button.sel{background:var(--brand);color:var(--on-brand)}
+  .row{display:flex;gap:8px}
+  .row button{flex:1}
+  /* 对话框 = 抬到第 3 层的纸片 */
+  dialog{background:var(--sheet);color:var(--t1);border:0;border-radius:var(--radius);padding:22px;
+    width:min(520px,92vw);box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-3)}
+  dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
+  dialog::after{content:"Esc 关闭";display:block;text-align:right;margin-top:14px;
+    font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+  dialog label{display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--t3);margin:12px 0 5px}
+  dialog input,dialog select{width:100%;background:var(--sheet);border:0;color:var(--t1);
+    border-radius:var(--radius-sm);padding:9px 11px;font-size:13px;box-shadow:inset 0 0 0 1px var(--edge)}
+  dialog input:focus,dialog select:focus{outline:0;box-shadow:inset 0 0 0 1px var(--brand),0 0 0 3px var(--ring)}
+  #toasts{position:fixed;right:22px;bottom:22px;display:flex;flex-direction:column;gap:8px;z-index:99}
+  #toasts output{padding:12px 16px;border-radius:var(--radius-sm);color:var(--on-brand);font-size:13px;
+    background:var(--ok);box-shadow:var(--shadow-3)}
+  #toasts output[data-kind="bad"]{background:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media (max-height:900px){
+    .ref-strip figure{width:clamp(96px, 13vh, 140px)}
+    .ref-strip img{width:clamp(96px, 13vh, 140px);height:clamp(96px, 13vh, 140px)}
+    .ref-more{width:clamp(96px, 13vh, 140px);height:clamp(96px, 13vh, 140px)}
+  }
+  @media (max-width:900px){.shell{grid-template-columns:1fr}aside{position:static;height:auto}
+    .kpi-row{grid-template-columns:repeat(3,1fr);row-gap:12px}
+    .kpi-row .card:nth-child(4){border-left:0;padding-left:2px}
+  }
+  /* ——— 统一收口：把剩下的「边框盒子」换成纸片（内嵌 ring + 阴影）。
+     边框只保留 1px hairline 作分隔线；不改任何布局尺寸，只换视觉。 ——— */
+  :is(.review-list,.review-detail,.model-block,.storage-card,.kpi-row,.savebar,.cache-actions,
+      .todo-card,.cases-table,.next-step,.storage-tree pre,.chip,.chip-static){
+    border-color:transparent;
+  }
+  :is(.review-list,.review-detail,.model-block,.storage-card,.kpi-row,.savebar,.cache-actions,
+      .todo-card,.cases-table,.next-step){
+    background:var(--sheet);border-radius:var(--radius);
+    box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-1);
+  }
+  .model-head{background:var(--g2);border-bottom:1px solid var(--g3)}
+  .kpi-row .card{border-left:1px solid var(--g3);box-shadow:none;background:transparent}
+  /* 待办卡：标签用等宽大写，数字是这张卡的主体 */
+  .todo-card{background:var(--sheet)}
+  .todo-title{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+  .todo-count{font-size:max(26px,2.3vw);font-weight:600;letter-spacing:-.0225em;line-height:1.05}
+  .todo-hint{color:var(--t2);font-size:12px}
+  /* 队列条目：选中用蓝色淡洗，不用描边 */
+  .item{background:transparent;border-radius:var(--radius-sm)}
+  .item:hover{background:light-dark(rgba(0,0,0,.035),rgba(255,255,255,.05))}
+  .item.on{outline:0;background:light-dark(#eff5fc,#1d2f42);box-shadow:inset 0 0 0 1px var(--edge)}
+  .review-list-head{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+  /* 印刷标签：几乎方的角，不用圆胶囊 */
+  .chip,.chip-static{border-radius:2.5px;background:var(--g2);box-shadow:none}
+  .chip{font-family:var(--mono);font-size:11px}
+  /* 图：环代替边框 */
+  .thumb,.refrow img,.ref-strip img{border:0;box-shadow:inset 0 0 0 1px var(--edge)}
+  .shot{background:var(--g2);border-radius:var(--radius-sm)}
+  /* 「下一步」是系统对操作员说的话 —— 唯一该用标记笔的地方 */
+  .next-step b,.empty b{background:var(--marker);color:var(--marker-ink);padding:1px 4px;border-radius:0}
+  .storage-head b{letter-spacing:-.01875em}
+
+/* 样张自己的排版：一页一样张，只看纸色与纸片的关系 */
+html,body{background:var(--canvas)}
+.pv-head{max-width:1100px;margin:0 auto;padding:40px 24px 8px}
+.pv-head h1{font-size:max(26px,2.2vw);margin:0 0 8px;letter-spacing:-.0225em}
+.pv-head p{color:var(--t2);margin:0 0 4px;font-size:14px}
+.pv-head .pv-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+.pv-head .pv-legend i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px var(--edge)}
+.pv-cut{border:0;border-top:1px dashed var(--g3);margin:36px 0 0}
+.pv-label{display:flex;align-items:baseline;gap:12px;max-width:1400px;margin:14px auto 0;padding:0 24px}
+.pv-label span{font-weight:600;letter-spacing:-.01875em}
+.pv-label code{font-family:var(--mono);font-size:11px;color:var(--t3)}
+.shell[data-page-label]{min-height:0;grid-template-columns:196px 1fr}
+.shell[data-page-label] main{grid-column:1 / -1}
+</style>
+</head>
+<body>
+<div id="toasts" aria-live="polite"></div>
+<div class="pv-head">
+  <h1>管理后台样式样张 · Basecamp 语汇</h1>
+  <p>同一套组件，换的是纸色：六种近白画布按页面轮换，动作只有一种蓝，深度靠五层纸叠阴影 + 内嵌细边，表头与键名用等宽大写。</p>
+  <p>标记笔黄只出现在「下一步 / 怎么做」这类系统对操作员说的话上；暗色模式下它会翻成紫。</p>
+  <div class="pv-legend">
+    <span><i style="background:#f5faf6"></i>薄荷</span>
+    <span><i style="background:#fcf7ff"></i>淡紫</span>
+    <span><i style="background:#f5f9ff"></i>天蓝</span>
+    <span><i style="background:#fff9f5"></i>淡桃</span>
+    <span><i style="background:#fef3f3"></i>淡玫瑰</span>
+    <span><i style="background:#f6f6f6"></i>中性</span>
+  </div>
+  <p style="margin-top:14px;font-size:13px">切暗色：把上面这行的 <code>data-theme="light"</code> 改成 <code>"dark"</code>（或跟着系统走用 <code>"auto"</code>）。</p>
+</div>
+<hr class="pv-cut">
+<div class="pv-label"><span>工作台（薄荷纸）</span><code>#/workbench</code></div>
+<div class="shell" data-page-label="#/workbench"><main data-page="workbench"><div class="cards kpi-row"><a class="card" href="#/quality"><span>今日判定</span><b>3</b></a><a class="card" href="#/quality?label=ng"><span>NG</span><b>1</b></a><a class="card warn" href="#/quality?label=gray"><span>灰区</span><b>1</b></a><a class="card bad" href="#/quality"><span>待复核</span><b>2</b></a><a class="card" href="#/quality"><span>NG 率</span><b>33.3%</b></a><a class="card" href="#/quality"><span>灰区率</span><b>33.3%</b></a></div><section><h2>服务与资源 <span class="pill"><AGE>刷新</span></h2><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card"><span>服务状态</span><b class="metric" id="m_status" style="font-size:18px">ok</b><span id="m_uptime" class="muted">已运行 0 分</span></div><div class="card"><span>CPU</span><b class="metric" id="m_cpu" style="font-size:18px">5.3%</b></div><div class="card"><span>内存</span><b class="metric" id="m_mem" style="font-size:18px">83.8%</b><span id="m_mem_detail" class="muted">52 GB / 62 GB</span></div><div class="card"><span>服务进程</span><b class="metric" id="m_rss" style="font-size:18px">70 MB</b></div><div class="card"><span>磁盘（数据目录）</span><b class="metric" id="m_disk" style="font-size:18px">56.2%</b><span id="m_disk_detail" class="muted">剩 835 GB</span></div><div class="card"><span>GPU</span><b class="metric" id="m_gpu" style="font-size:18px">2%</b><span id="m_gpu_detail" class="muted">NVIDIA GeForce RTX 5080 · 15 GB / 16 GB</span></div></div><h2 style="margin-top:16px">模型加载情况
+ <span class="pill">0 / 4 常驻 · 空闲 <AGE>回收</span></h2><p class="muted" style="margin:0 0 10px">模型按需加载：常驻 0 个（ONNX 0 个）。未挂 ONNX 的版本退回假预测器。（预测器：FakePredictor）</p><div class="empty">当前没有常驻模型。扫码换型/推图时按需加载，空闲后自动释放。</div></section><section><h2>需要处理的 <span class="pill">2 类 / 3 项</span></h2><div class="todo-grid"><a class="todo-card bad" href="#/quality"><span class="todo-title">待复核判定</span><b class="todo-count">2</b><span class="todo-hint">NG/灰区，需人工确认</span></a><a class="todo-card warn" href="#/datasets"><span class="todo-title">未冻结数据集</span><b class="todo-count">1</b><span class="todo-hint">D-播种</span></a></div></section><section><h2>最近操作</h2><div class="timeline"><div class="tl"><time><DATE><TIME></time><span class="kind">建抽检批次</span><span>admin · blind_batch #1</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">legacy_map.upsert</span><span>web · legacy_model_map #d:\models\ab1.onnx</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">加入判例</span><span>web · dataset #1</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">新建数据集</span><span>web · dataset #1</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">录入判例</span><span>admin · case_item #3</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">录入判例</span><span>admin · case_item #2</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">录入判例</span><span>admin · case_item #1</span></div><div class="tl"><time><DATE><TIME></time><span class="kind">roi_zone.save</span><span>web · roi_zone #AB-1:S1:1</span></div></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>编码与模型（淡紫纸）</span><code>#/catalog</code></div>
+<div class="shell" data-page-label="#/catalog"><main data-page="catalog"><section><h2>编码与模型 <span class="pill">2 编码 · 1 模型 · 1 零件</span></h2><div class="page-tabs"><button class="page-tab on" data-tab="codes">产品编码 2</button><button class="page-tab " data-tab="models">模型与版本 1</button><button class="page-tab " data-tab="families">零件 1</button></div><div class="filterbar"><input id="cat_q" value="" placeholder="搜索编码 / 零件 / 型号，回车" aria-label="搜索编码" style="max-width:280px"><button class="act" id="btnNewCode">新建编码</button><button class="ghost" id="btnArchived">显示已归档</button><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="cat_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label></div><table><caption class="sr-only">产品编码列表</caption><thead><tr><th scope="col">编码</th><th scope="col">零件 / 型号</th><th scope="col">状态</th><th scope="col">当前模型</th><th scope="col">阶段</th><th scope="col">操作</th></tr></thead><tbody><tr data-code="AB-1" tabindex="0" title="点击或回车查看编码详情"><td>AB-1</td><td>支架类 / 全型</td><td>启用</td><td>M-AB1</td><td><span class="tag candidate">候选</span></td><td><button class="ghost" data-archive="AB-1" disabled title="先解绑再归档">归档</button><button class="ghost" data-delcode="AB-1">删除</button></td></tr><tr data-code="AB-2" tabindex="0" title="点击或回车查看编码详情"><td>AB-2</td><td>支架类 / -</td><td>启用</td><td><span class="muted">未绑定</span></td><td>-</td><td><button class="ghost" data-archive="AB-2" >归档</button><button class="ghost" data-delcode="AB-2">删除</button></td></tr></tbody></table><div class="row" style="margin-top:10px;align-items:center"><button class="ghost" id="catPrev" disabled>上一页</button><span class="muted" style="flex:1;text-align:center">第 1 / 1 页 · 共 2 条</span><button class="ghost" id="catNext" disabled>下一页</button></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>编码详情 · 概览（淡紫纸）</span><code>#/code/AB-1</code></div>
+<div class="shell" data-page-label="#/code/AB-1"><main data-page="code"><section><h2>AB-1 
+ <span class="pill">支架类 全型</span><span style="margin-left:auto"><button class="ghost" id="btnToggle">停用编码</button><button class="ghost" id="btnArchive">归档</button></span></h2><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card"><span>模型</span><b style="font-size:15px">M-AB1</b></div><div class="card"><span>版本</span><b style="font-size:15px">v1 生效</b></div><div class="card"><span>版本 ROI（rev 1）</span><b style="font-size:13px">0,0,280,400</b></div><div class="card"><span>阈值（rev 1）</span><b style="font-size:13px">0.40 / 0.70</b></div><div class="card"><span>判例</span><b style="font-size:15px">3</b></div></div><div class="page-tabs" style="margin-top:12px"><button class="page-tab on" data-ctab="overview">概览</button><button class="page-tab " data-ctab="config">配置</button><button class="page-tab " data-ctab="judgment">判定</button><button class="page-tab " data-ctab="timeline">时间线</button></div><div class="next-step"><div>已绑定 <b>M-AB1 支架检测</b>（阶段 候选）</div><div class="muted" style="margin-top:4px">已生效 v1。下一步：确认「配置」中的 ROI/阈值，或去工位面板换型推图。</div><div class="row" style="margin-top:8px"><button class="ghost" data-goto="config">去配置 ROI / 阈值</button></div></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>复核队列（天蓝纸）</span><code>#/quality</code></div>
+<div class="shell" data-page-label="#/quality"><main data-page="quality"><section class="review-page"><h2>复核队列 <span class="pill">2 条待复核</span><span class="pill">最旧 <AGE></span><span style="margin-left:auto;display:flex;gap:8px"><button class="ghost" id="btnHistory" title="查询已完成的复判">复判记录</button><button class="ghost" id="btnKeys" title="键盘快捷键">快捷键 ?</button></span></h2><div class="review-bar"><select id="fq_code" aria-label="编码"><option value="">编码：全部</option><option value="AB-1" >AB-1</option><option value="AB-2" >AB-2</option></select><select id="fq_family" aria-label="零件"><option value="">零件：全部</option><option value="支架类" >支架类</option></select><input id="fq_batch" value="" placeholder="批次（精确，回车筛选）" aria-label="批次"><select id="fq_label" aria-label="结论"><option value="">结论：全部</option><option value="ng" >仅 NG</option><option value="gray" >仅灰区</option></select><select id="fq_sort" aria-label="排序"><option value="oldest" selected>最旧优先</option><option value="newest" >最新优先</option><option value="score_desc" >分数高→低</option><option value="score_asc" >分数低→高</option></select><select id="fq_group" aria-label="视图"><option value="part" selected>按件聚合</option><option value="code" >按编码</option><option value="family" >按零件</option><option value="batch" >按批次</option><option value="result" >按单条结果</option></select><button class="ghost" id="fq_reset">重置</button></div><div id="skippedWrap" hidden style="margin-bottom:12px"><table><caption class="sr-only">暂缓件</caption><thead><tr><th scope="col">#</th><th scope="col">编码</th><th scope="col">件号</th><th scope="col">分数</th><th scope="col">原因</th><th scope="col">暂缓人</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead><tbody id="skippedRows"></tbody></table></div><div class="review"><div class="review-list"><div class="review-list-head">待复核 <span class="pill">2</span></div><div id="rlist" class="queue"></div><div class="kbd-hint review-hint"><kbd>J</kbd>/<kbd>K</kbd> 切换 · <kbd>O</kbd>/<kbd>N</kbd> 判 OK/NG · <kbd>Enter</kbd> 接受 · <kbd>1~5</kbd> 理由</div></div><div class="review-detail"><div class="hero"><div class="shot"><img id="shot" alt="裁片" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="></div><div class="hero-side"><button class="ghost" id="rRefBtn">参考样例（可能影响判断）</button><div id="rRefs" hidden></div></div></div><div class="kv" id="rmeta"></div><div id="rshots" class="muted" style="margin-top:8px"></div><div class="reasons" id="rreasons"><button class="ghost" data-r="划痕">1. 划痕</button><button class="ghost" data-r="脏污">2. 脏污</button><button class="ghost" data-r="压伤">3. 压伤</button><button class="ghost" data-r="误报">4. 误报</button><button class="ghost" data-r="其他">5. 其他</button></div><div class="row review-actions"><button class="ghost" id="rOk">判为 OK</button><button class="ghost" id="rNg">判为 NG</button><button class="ghost" id="rSkip" disabled>暂缓</button><button class="ghost" id="rClaim" title="标记此件由你处理，避免交接重复；<AGE>自动释放，不改变结论">标记领取</button></div><div class="muted review-tip">判为 OK 可直接确认；判为 NG 需先选理由（用于判例归档）。<br>「标记领取」只是占位交接：标完这件算你在处理，<AGE>后自动释放，不影响判定。</div></div></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>复判记录（天蓝纸）</span><code>#/review-history</code></div>
+<div class="shell" data-page-label="#/review-history"><main data-page="reviewHistory"><section><h2>复判记录 <span class="pill">0 条</span><span style="margin-left:auto"><a class="ghost" href="#/quality">返回复核队列 →</a></span></h2><div class="filterbar"><input id="rh_code" value="" placeholder="编码" aria-label="按编码筛选" style="width:180px"><select id="rh_verdict" aria-label="按结论筛选" style="width:130px"><option value="">全部结论</option><option value="ok" >OK</option><option value="ng" >NG</option></select><input id="rh_actor" value="" placeholder="复核人" aria-label="按复核人筛选" style="width:130px"><input id="rh_since" type="date" value="" aria-label="起始日期" style="width:150px"><input id="rh_until" type="date" value="" aria-label="结束日期" style="width:150px"><button class="act" id="rh_query">查询</button><button class="ghost" id="rh_reset">重置</button><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="rh_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label></div><div class="empty">没有符合条件的复判记录。</div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>误判上报（淡玫瑰纸）</span><code>#/feedback</code></div>
+<div class="shell" data-page-label="#/feedback"><main data-page="feedback"><section><h2>误判上报 <span class="pill">待处理 1</span><span class="pill">已接受 0</span><span class="pill">已驳回 0</span><span style="margin-left:auto"><a class="ghost" href="#/quality">复核队列 →</a></span></h2><p class="muted" style="margin:0 0 10px">
+ 工位认为服务端判错时在这里处理。接受会改判并写审计；「接受+建判例」同时把这张图收进判例库，供后续训练。
+ </p><div class="filterbar"><select id="fb_status" style="width:130px" aria-label="状态筛选"><option value="open" selected>待处理</option><option value="accepted" >已接受</option><option value="rejected" >已驳回</option><option value="all" >全部</option></select><input id="fb_code" value="" placeholder="编码，回车筛选" style="width:190px"><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="fb_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label></div><div class="table-wrap"><table><caption class="sr-only">误判上报</caption><thead><tr><th scope="col">上报时间</th><th scope="col">#</th><th scope="col">结果</th><th scope="col">编码</th><th scope="col">件号 / 批次</th><th scope="col">系统</th><th scope="col">现场结论</th><th scope="col">理由 / 备注</th><th scope="col">站点 / 上报人</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead><tbody><tr><td class="muted"><DATE><TIME></td><td>1</td><td><a href="#" data-fbshot="1">#1</a></td><td>AB-1</td><td class="muted">P-20261206-000<div style="font-size:11px">B-20261206</div></td><td><span class="tag ng">ng</span><span class="muted">0.820</span></td><td><span class="tag ok">ok</span></td><td>-<div class="muted" style="font-size:11px">现场复判 OK</div></td><td class="muted">- / -</td><td><span class="tag candidate">待处理</span></td><td><button class="ghost" data-fb="accept" data-id="1" data-verdict="ok">接受改判</button><button class="ghost" data-fb="accept-case" data-id="1" data-verdict="ok">接受+建判例</button><button class="ghost" data-fb="reject" data-id="1">驳回</button></td></tr></tbody></table></div><div class="row" style="margin-top:10px;align-items:center"><button class="ghost" id="fbPrev" disabled>上一页</button><span class="muted" style="flex:1;text-align:center">第 1 / 1 页 · 共 1 条</span><button class="ghost" id="fbNext" disabled>下一页</button></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>判例库（淡桃纸）</span><code>#/cases</code></div>
+<div class="shell" data-page-label="#/cases"><main data-page="cases"><section><h2>判例库 <span class="pill">共 3 条</span><span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="ghost" id="btnAddDataset" disabled>加入数据集（0）</button><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="cq_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label><button class="ghost" id="btnExport">导出 CSV</button><button class="act" id="newCase">录入判例</button></span></h2><p class="muted" style="margin:0 0 10px">
+ 判例库是训练与复核的证据库：一张图一条结论（OK/NG），不是生产流水。
+ 勾选判例 → 「加入数据集」用于训练；「导出 CSV」用于离线核对；带「冲突」标记的同件不同判需要人工裁决。
+ </p><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div><label for="cq_code">编码</label><select id="cq_code"><option value="">全部</option><option value="AB-1" >AB-1</option><option value="AB-2" >AB-2</option></select></div><div><label for="cq_verdict">结论</label><select id="cq_verdict"><option value="">全部</option><option value="ok" >OK</option><option value="ng" >NG</option></select></div><div><label for="cq_source">来源</label><select id="cq_source"><option value="">全部</option><option value="manual" >手工</option><option value="result" >复核转</option><option value="import" >导入</option></select></div><div><label for="cq_part">件号</label><input id="cq_part" value="" placeholder="精确件号，回车筛选"></div><div><label for="cq_batch">批次</label><input id="cq_batch" value="" placeholder="精确批次号，回车筛选"></div><div><label for="cq_arch">归档</label><select id="cq_arch"><option value="" selected>不含已归档</option><option value="1" >含已归档</option></select></div></div><div class="row" style="margin:10px 0;align-items:center"><button class="ghost" id="casePrevTop" disabled>上一页</button><span class="muted" style="flex:1;text-align:center">第 1 / 1 页 · 共 3 条</span><button class="ghost" id="caseNextTop" disabled>下一页</button></div><div class="table-wrap cases-table"><table><caption class="sr-only">判例列表</caption><thead><tr><th scope="col"><input type="checkbox" id="chkAll" aria-label="全选当前页"></th><th scope="col">图</th><th scope="col">#</th><th scope="col">编码</th><th scope="col">件号</th><th scope="col">批次 / 来源</th><th scope="col">结论</th><th scope="col">理由</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead><tbody><tr><td><input type="checkbox" class="case-chk" value="3" ></td><td><img class="thumb" src="/api/cases/3/image" alt="判例 3" loading="lazy"
+ onerror="this.style.visibility='hidden'"></td><td>3</td><td>AB-1</td><td title="P-20261206-002">P-20261206-002</td><td class="muted">-<div style="font-size:11px">manual</div></td><td><span class="tag ng">ng</span></td><td>划痕</td><td class="muted"><DATE><TIME></td><td><button class="ghost" data-archive-case="3" title="停止使用，不删除；已加入的数据集不会自动移除">归档</button></td></tr><tr><td><input type="checkbox" class="case-chk" value="2" ></td><td><img class="thumb" src="/api/cases/2/image" alt="判例 2" loading="lazy"
+ onerror="this.style.visibility='hidden'"></td><td>2</td><td>AB-1</td><td title="P-20261206-001">P-20261206-001</td><td class="muted">-<div style="font-size:11px">manual</div></td><td><span class="tag ok">ok</span></td><td>-</td><td class="muted"><DATE><TIME></td><td><button class="ghost" data-archive-case="2" title="停止使用，不删除；已加入的数据集不会自动移除">归档</button></td></tr><tr><td><input type="checkbox" class="case-chk" value="1" ></td><td><img class="thumb" src="/api/cases/1/image" alt="判例 1" loading="lazy"
+ onerror="this.style.visibility='hidden'"></td><td>1</td><td>AB-1</td><td title="P-20261206-000">P-20261206-000</td><td class="muted">-<div style="font-size:11px">manual</div></td><td><span class="tag ng">ng</span></td><td>划痕</td><td class="muted"><DATE><TIME></td><td><button class="ghost" data-archive-case="1" title="停止使用，不删除；已加入的数据集不会自动移除">归档</button></td></tr></tbody></table></div><div class="row" style="margin-top:12px;align-items:center"><button class="ghost" id="casePrev" disabled>上一页</button><span class="muted" style="flex:1;text-align:center">第 1 / 1 页 · 共 3 条</span><button class="ghost" id="caseNext" disabled>下一页</button></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>数据集（淡桃纸）</span><code>#/datasets</code></div>
+<div class="shell" data-page-label="#/datasets"><main data-page="datasets"><section><h2>数据集 <span class="pill">1 / 1</span><span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="ds_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label><button class="act" id="btnNewDataset">新建数据集</button></span></h2><p class="muted" style="margin:0 0 12px">
+ 数据集是训练集快照：<b>判例库勾选 → 加入数据集 → 冻结 → 训练时选择</b>。
+ 草稿可改；冻结后成员锁定，校验和保证“这版模型用了哪些数据”可复现。
+ </p><div class="filterbar"><input id="ds_q" value="" placeholder="搜索名称，回车筛选" style="max-width:200px"><select id="ds_family" style="max-width:160px"><option value="">全部零件</option><option value="支架类" >支架类</option></select><select id="ds_model" style="max-width:160px"><option value="">全部模型</option><option value="M-AB1" >M-AB1</option></select><select id="ds_status" style="max-width:160px"><option value="">全部状态</option><option value="frozen" >已冻结</option><option value="draft" >草稿</option></select></div><table><caption class="sr-only">数据集列表</caption><thead><tr><th scope="col">#</th><th scope="col">名称</th><th scope="col">零件</th><th scope="col">模型</th><th scope="col">样本（OK/NG）</th><th scope="col">验证（OK/NG）</th><th scope="col">状态</th><th scope="col">校验和</th><th scope="col">操作</th></tr></thead><tbody><tr><td>1</td><td>D-播种</td><td>支架类</td><td>M-AB1</td><td>3 <span class="muted">（1/2）</span></td><td>0 <span class="muted">（0/0）</span></td><td><span class="tag candidate">草稿</span></td><td class="muted">-</td><td><button class="ghost" data-detail="1">明细</button><a class="ghost" href="/api/datasets/1/export.csv">导出</a><button class="ghost" data-freeze="1">冻结</button><a class="ghost" href="#/cases">去加判例</a></td></tr></tbody></table><div class="row" style="margin-top:10px;align-items:center"><button class="ghost" id="dsPrev" disabled>上一页</button><span class="muted" style="flex:1;text-align:center">第 1 / 1 页 · 共 1 条</span><button class="ghost" id="dsNext" disabled>下一页</button></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>抽检批次（薄荷纸）</span><code>#/blind</code></div>
+<div class="shell" data-page-label="#/blind"><main data-page="blind"><section><h2>抽检批次 <span class="pill">1 / 1</span></h2><p class="muted" style="margin:0 0 12px">
+ 盲判：抽样时不显示系统结论，判完才揭盲。关批需质量 / 产线 / 技术三方签字。
+ </p><div class="filterbar"><input id="bl_q" value="" placeholder="搜索周次，回车筛选" style="max-width:220px"><select id="bl_status" style="max-width:160px"><option value="">全部状态</option><option value="open" >进行中</option><option value="closed" >已关批</option></select></div><table><caption class="sr-only">抽检批次</caption><thead><tr><th scope="col">周次</th><th scope="col">进度</th><th scope="col">状态</th><th scope="col">召回</th><th scope="col">过杀率</th><th scope="col">签字</th><th scope="col">操作</th></tr></thead><tbody><tr><td><WEEK></td><td>0 / 3</td><td><span class="tag candidate">进行中</span></td><td>-</td><td>-</td><td class="muted">-</td><td><a class="ghost" href="#/blind/1">继续判</a></td></tr></tbody></table></section><section><h2>新建抽检批次</h2><div class="form form-grid"><div><label for="bl_week">周次（默认本周）<span class="req"> *</span></label><input id="bl_week" value="<WEEK>" placeholder="<WEEK>"></div><div><label for="bl_size">抽样数</label><input id="bl_size" value="300" inputmode="numeric"></div><p class="muted" style="grid-column:1/-1;margin:0">默认取本周 ISO 周次，直接点「建批次」即可；补录历史才需要改。</p><div><label for="bl_code">编码（可选）</label><select id="bl_code"><option value="">全部</option><option value="AB-1">AB-1</option><option value="AB-2">AB-2</option></select></div><div><button class="act" id="btnBlind">建批次</button></div></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>盲判（薄荷纸）</span><code>#/blind/1</code></div>
+<div class="shell" data-page-label="#/blind/1"><main data-page="blind"><section><h2><WEEK><span class="pill">0 / 3</span><span class="pill">进行中</span></h2></section><section class="review"><div class="review-list"><h2>待判 <span class="pill">3</span></h2><div class="muted">盲判中：不显示系统结论。快捷键 O=OK · N=NG · G=灰区</div></div><div class="review-detail"><div class="shot blind-shot"><img id="blindShot" src="/api/blind/items/1/image" alt="抽样 1"></div><div class="kv"><div>件号</div><div>P-20261206-001</div><div>进度</div><div>0 / 3</div></div><div class="row" style="margin-top:14px"><button class="act" id="jOk">OK</button><button class="ghost" id="jGray">灰区</button><button class="ghost" id="jNg">NG</button></div><div class="kbd-hint review-tip"><kbd>O</kbd> 判 OK · <kbd>G</kbd> 灰区 · <kbd>N</kbd> 判 NG</div><div class="row" style="align-items:center;margin:8px 0 6px"><button class="ghost" id="blindRefBtn" style="flex:0 0 auto">参考样例</button><span class="muted" id="blindRefHint" style="font-size:12px">OK/NG 判例对照，不含本件系统结论</span></div><div id="blindRefs" class="ref-strip blind-refs" hidden></div></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>训练与发布（中性纸）</span><code>#/training</code></div>
+<div class="shell" data-page-label="#/training"><main data-page="training"><section><h2>训练与发布 <span class="pill">0 任务 · 1 模型</span></h2><p class="muted" style="margin:0 0 10px">
+ 流程：数据集冻结 → 训练出候选版本 → 校验指标 → 发布生效 → 工位推图。
+ 训练由服务端 anomalib（PatchCore）执行；首次会下载预训练权重，耗时取决于 GPU。
+ </p><div class="page-tabs"><button class="page-tab on" data-ttab="train">训练任务 0</button><button class="page-tab " data-ttab="models">模型与版本 1</button></div></section><section><h2>训练新版本</h2><div class="form-tight"><div><label for="tr_model">模型</label><select id="tr_model"><option value="1">M-AB1 支架检测</option></select></div><div><label for="tr_dataset">数据集（已冻结）</label><select id="tr_dataset"></select></div><div><button class="act" id="btnTrain">开始训练</button></div></div><p class="muted" id="trHint"></p><p class="muted">提交后任务在后台跑，可离开本页；完成后候选版本会自动带指标与 ONNX。</p></section><section><h2>训练任务 <span class="pill">0</span><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="tr_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label><select id="tr_job_model" style="max-width:200px"><option value="">全部模型</option><option value="M-AB1" >M-AB1</option></select></span></h2><div class="empty">还没有训练任务。<b>下一步</b>：在上方选一个模型开始第一次训练。</div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>系统（中性纸）</span><code>#/system</code></div>
+<div class="shell" data-page-label="#/system"><main data-page="system"><section><h2>服务</h2><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="card"><span>状态</span><b style="font-size:16px">ok</b></div><div class="card"><span>版本</span><b style="font-size:16px">0.1.0</b></div><div class="card"><span>数据库</span><b style="font-size:16px">ok</b></div><div class="card"><span>队列深度</span><b style="font-size:16px">0</b></div></div></section><section><h2>站位 <span class="pill">1</span></h2><table><caption class="sr-only">站位</caption><thead><tr><th scope="col">站位</th><th scope="col">健康</th><th scope="col">最后心跳</th><th scope="col">配置版本</th></tr></thead><tbody><tr><td>S1</td><td><span class="tag ok">正常</span></td><td class="muted"><DATE><TIME></td><td class="muted">-</td></tr></tbody></table></section><section><h2>存储维护</h2><p class="muted" style="margin:0 0 12px">
+ 判例引用的图与待复核证据永不自动删；其余按保留期清理（设置 → 存储）。
+ </p><div class="row"><button class="ghost" id="btnPreview">预览可清理</button><button class="ghost" id="btnClean">执行清理</button></div><div id="storageOut" class="muted" style="margin-top:10px"></div></section><section><h2>最近操作 <span class="pill">12 条</span><span style="margin-left:auto"><button class="ghost" id="btnImportAudit">导入归档</button><button class="ghost" id="btnArchiveAudit">归档 <AGE>前</button></span></h2><div class="filterbar"><select id="sys_action" style="max-width:220px"><option value="">全部动作</option><option value="version.status" >版本状态变更</option><option value="binding.create" >绑定模型</option><option value="binding.unbind" >解除绑定</option><option value="config.create" >保存 ROI</option><option value="threshold.create" >保存阈值</option><option value="review.confirm" >复核确认</option><option value="review.claim" >领取</option><option value="review.skip" >暂缓</option><option value="review.release" >释放</option><option value="review.restore" >恢复暂缓</option><option value="case.create" >录入判例</option><option value="case.patch" >修改判例</option><option value="case.delete" >删除判例</option><option value="case.archive" >归档判例</option><option value="case.restore" >恢复判例</option><option value="case.conflict" >判例冲突</option><option value="setting.update" >修改设置</option><option value="setting.bulk_update" >批量修改设置</option><option value="storage.backup" >备份数据</option><option value="storage.move" >迁移存储</option><option value="storage.restore" >还原数据</option><option value="storage.retention" >清理过期证据</option><option value="audit.archive" >归档审计</option><option value="audit.import" >导入归档</option><option value="maintenance.auto" >自动维护</option><option value="train.start" >启动训练</option><option value="train.cancel" >取消训练</option><option value="model.rollback" >回滚版本</option><option value="model.archive" >归档模型</option><option value="model.patch" >模型改名</option><option value="code.patch" >修改编码</option><option value="code.active" >启用/停用编码</option><option value="code.archive" >归档编码</option><option value="code.restore" >恢复编码</option><option value="family.create" >新建零件</option><option value="dataset.create" >新建数据集</option><option value="dataset.add" >加入判例</option><option value="dataset.remove" >移出判例</option><option value="dataset.freeze" >冻结数据集</option><option value="batch.backfill" >回填批次</option><option value="blind.create" >建抽检批次</option><option value="blind.close" >关闭抽检批次</option><option value="model.smoke" >冒烟试判</option><option value="model.load" >加载模型</option><option value="model.unload" >卸载模型</option><option value="model.export" >导出 ONNX</option><option value="model.onnx" >挂载 ONNX</option></select><input id="sys_actor" value="" placeholder="操作人，回车筛选" style="max-width:180px"><input id="sys_since" type="datetime-local" value="" title="起始时间（UTC）" style="max-width:210px"><input id="sys_until" type="datetime-local" value="" title="结束时间（UTC）" style="max-width:210px"><span class="muted" title="时间按 UTC 存储与比较">UTC</span><button class="ghost" id="sys_reset">重置</button><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto">每页 <select id="sys_ps" aria-label="每页条数" style="width:82px"><option value="10" >10</option><option value="20" selected>20</option><option value="25" >25</option><option value="50" >50</option><option value="100" >100</option></select></label></div><table><caption class="sr-only">审计</caption><thead><tr><th scope="col">时间</th><th scope="col">动作</th><th scope="col">操作人</th><th scope="col">对象</th></tr></thead><tbody><tr><td class="muted"><DATE><TIME></td><td>建抽检批次</td><td>admin</td><td class="muted">blind_batch #1</td></tr><tr><td class="muted"><DATE><TIME></td><td>legacy_map.upsert</td><td>web</td><td class="muted">legacy_model_map #d:\models\ab1.onnx</td></tr><tr><td class="muted"><DATE><TIME></td><td>加入判例</td><td>web</td><td class="muted">dataset #1</td></tr><tr><td class="muted"><DATE><TIME></td><td>新建数据集</td><td>web</td><td class="muted">dataset #1</td></tr><tr><td class="muted"><DATE><TIME></td><td>录入判例</td><td>admin</td><td class="muted">case_item #3</td></tr><tr><td class="muted"><DATE><TIME></td><td>录入判例</td><td>admin</td><td class="muted">case_item #2</td></tr><tr><td class="muted"><DATE><TIME></td><td>录入判例</td><td>admin</td><td class="muted">case_item #1</td></tr><tr><td class="muted"><DATE><TIME></td><td>roi_zone.save</td><td>web</td><td class="muted">roi_zone #AB-1:S1:1</td></tr><tr><td class="muted"><DATE><TIME></td><td>保存阈值</td><td>web</td><td class="muted">model_version #1</td></tr><tr><td class="muted"><DATE><TIME></td><td>保存 ROI</td><td>web</td><td class="muted">model_version #1</td></tr><tr><td class="muted"><DATE><TIME></td><td>绑定模型</td><td>web</td><td class="muted">product_code #AB-1</td></tr><tr><td class="muted"><DATE><TIME></td><td>版本状态变更</td><td>web</td><td class="muted">model_version #1:1</td></tr></tbody></table><div class="row" style="margin-top:12px;align-items:center"><button class="ghost" id="auditPrev" disabled>上一页</button><span class="muted" style="flex:1;text-align:center">第 1 / 1 页 · 共 12 条</span><button class="ghost" id="auditNext" disabled>下一页</button></div></section></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>设置（中性纸）</span><code>#/settings</code></div>
+<div class="shell" data-page-label="#/settings"><main data-page="settings"><section><h2>设置 <span class="pill">运行时可改 · 改动记审计</span></h2><p class="muted" style="margin:0 0 14px">
+ 按组管理；改动后统一保存。端口、数据库路径、白名单路径属于启动级配置，不在此处。
+ </p><div class="settings-layout"><nav class="settings-nav" aria-label="设置分组"><button class="settings-tab on" data-group="抽样"><span>抽样</span><span class="pill">3</span></button><button class="settings-tab " data-group="判定"><span>判定</span><span class="pill">3</span></button><button class="settings-tab " data-group="复核"><span>复核</span><span class="pill">2</span></button><button class="settings-tab " data-group="训练"><span>训练</span><span class="pill">3</span></button><button class="settings-tab " data-group="守门"><span>守门</span><span class="pill">4</span></button><button class="settings-tab " data-group="服务"><span>服务</span><span class="pill">2</span></button><button class="settings-tab " data-group="接入"><span>接入</span><span class="pill">15</span></button><button class="settings-tab " data-group="存储"><span>存储</span><span class="pill">6</span></button><button class="settings-tab " data-group="理由预设"><span>理由预设</span><span class="pill">1</span></button></nav><div class="settings-body"><div class="filterbar"><input id="set_q" placeholder="搜索全部设置项（跨组）" aria-label="搜索全部设置项" style="max-width:280px"><button class="ghost" id="setGroupDefaults" title="把本组所有项改回默认值（仍需保存）">本组恢复默认</button></div><p class="muted settings-help">盲判抽检的抽样规模、关批门槛与三方签字要求。　改动先暂存，点底部「保存修改」才生效。</p><table><caption class="sr-only">抽样 配置</caption><thead><tr><th scope="col">项</th><th scope="col">当前值</th><th scope="col">默认</th><th scope="col">最后修改</th></tr></thead><tbody id="setRows"><tr data-row="每周抽检量（件） sampling.weekly_target" data-group="抽样"><td><span class="pill row-group">抽样</span>每周抽检量（件）
+ <div class="muted">sampling.weekly_target · 盲判批次的抽样数（范围 1 ~ 5000）</div></td><td><div class="input-with-action"><input data-k="sampling.weekly_target" data-kind="int" value="300" aria-label="每周抽检量（件）"></div></td><td class="muted">300
+ <button class="ghost row-reset" data-def="sampling.weekly_target" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="判定所需最小 ng 数 sampling.min_ng" data-group="抽样"><td><span class="pill row-group">抽样</span>判定所需最小 NG 数
+ <div class="muted">sampling.min_ng · 人判 NG 少于此数时只能判不可判定（范围 1 ~ 500）</div></td><td><div class="input-with-action"><input data-k="sampling.min_ng" data-kind="int" value="20" aria-label="判定所需最小 NG 数"></div></td><td class="muted">20
+ <button class="ghost row-reset" data-def="sampling.min_ng" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="样本不足时延长周数 sampling.extend_weeks" data-group="抽样"><td><span class="pill row-group">抽样</span>样本不足时延长周数
+ <div class="muted">sampling.extend_weeks · 延长后仍不足则走低置信结项（范围 4 ~ 26）</div></td><td><div class="input-with-action"><input data-k="sampling.extend_weeks" data-kind="int" value="8" aria-label="样本不足时延长周数"></div></td><td class="muted">8
+ <button class="ghost row-reset" data-def="sampling.extend_weeks" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="灰区率上限 judge.gray_rate_max" data-group="判定"><td><span class="pill row-group">判定</span>灰区率上限
+ <div class="muted">judge.gray_rate_max · 超过则提示检查光源或阈值（范围 0 ~ 1）</div></td><td><div class="input-with-action"><input data-k="judge.gray_rate_max" data-kind="float" value="0.1" aria-label="灰区率上限"></div></td><td class="muted">0.1
+ <button class="ghost row-reset" data-def="judge.gray_rate_max" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="过杀率上限 judge.overkill_max" data-group="判定"><td><span class="pill row-group">判定</span>过杀率上限
+ <div class="muted">judge.overkill_max · 发布门槛的一部分（范围 0 ~ 1）</div></td><td><div class="input-with-action"><input data-k="judge.overkill_max" data-kind="float" value="0.05" aria-label="过杀率上限"></div></td><td class="muted">0.05
+ <button class="ghost row-reset" data-def="judge.overkill_max" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="过杀率允许增量（百分点） judge.overkill_delta_pp" data-group="判定"><td><span class="pill row-group">判定</span>过杀率允许增量（百分点）
+ <div class="muted">judge.overkill_delta_pp · 相对在用版本（范围 0 ~ 20）</div></td><td><div class="input-with-action"><input data-k="judge.overkill_delta_pp" data-kind="float" value="2" aria-label="过杀率允许增量（百分点）"></div></td><td class="muted">2
+ <button class="ghost row-reset" data-def="judge.overkill_delta_pp" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="夜间窗口开始 train.window_start" data-group="训练"><td><span class="pill row-group">训练</span>夜间窗口开始
+ <div class="muted">train.window_start · HH:MM</div></td><td><div class="input-with-action"><input data-k="train.window_start" data-kind="time" value="01:00" aria-label="夜间窗口开始"></div></td><td class="muted">01:00
+ <button class="ghost row-reset" data-def="train.window_start" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="夜间窗口结束 train.window_end" data-group="训练"><td><span class="pill row-group">训练</span>夜间窗口结束
+ <div class="muted">train.window_end · HH:MM</div></td><td><div class="input-with-action"><input data-k="train.window_end" data-kind="time" value="05:00" aria-label="夜间窗口结束"></div></td><td class="muted">05:00
+ <button class="ghost row-reset" data-def="train.window_end" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="单次训练最长（分钟） train.max_minutes" data-group="训练"><td><span class="pill row-group">训练</span>单次训练最长（分钟）
+ <div class="muted">train.max_minutes · 超时视为失败（范围 10 ~ 720）</div></td><td><div class="input-with-action"><input data-k="train.max_minutes" data-kind="int" value="240" aria-label="单次训练最长（分钟）"></div></td><td class="muted">240
+ <button class="ghost row-reset" data-def="train.max_minutes" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="判定裁片保留天数 retention.crop_days" data-group="存储"><td><span class="pill row-group">存储</span>判定裁片保留天数
+ <div class="muted">retention.crop_days · 判例与待复核证据不受此限制（范围 1 ~ 3650）</div></td><td><div class="input-with-action"><input data-k="retention.crop_days" data-kind="int" value="30" aria-label="判定裁片保留天数"></div></td><td class="muted">30
+ <button class="ghost row-reset" data-def="retention.crop_days" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="冒烟图保留天数 retention.smoke_days" data-group="存储"><td><span class="pill row-group">存储</span>冒烟图保留天数
+ <div class="muted">retention.smoke_days · 试判图只用于核对，可短保留（范围 1 ~ 365）</div></td><td><div class="input-with-action"><input data-k="retention.smoke_days" data-kind="int" value="7" aria-label="冒烟图保留天数"></div></td><td class="muted">7
+ <button class="ghost row-reset" data-def="retention.smoke_days" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="审计保留天数 audit.retention_days" data-group="存储"><td><span class="pill row-group">存储</span>审计保留天数
+ <div class="muted">audit.retention_days · 超过该天数的审计记录可归档为 CSV 后删除；最少 <AGE>（范围 30 ~ 3650）</div></td><td><div class="input-with-action"><input data-k="audit.retention_days" data-kind="int" value="180" aria-label="审计保留天数"></div></td><td class="muted">180
+ <button class="ghost row-reset" data-def="audit.retention_days" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="每日维护时间（utc 小时） maintenance.auto_hour" data-group="存储"><td><span class="pill row-group">存储</span>每日维护时间（UTC 小时）
+ <div class="muted">maintenance.auto_hour · 自动归档/清理在每天该小时执行；0-23（范围 0 ~ 23）</div></td><td><div class="input-with-action"><input data-k="maintenance.auto_hour" data-kind="int" value="3" aria-label="每日维护时间（UTC 小时）"></div></td><td class="muted">3
+ <button class="ghost row-reset" data-def="maintenance.auto_hour" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="自动归档审计 maintenance.auto_audit" data-group="存储"><td><span class="pill row-group">存储</span>自动归档审计
+ <div class="muted">maintenance.auto_audit · 开启后每天把超过 audit.retention_days 的审计导出 CSV 并删除</div></td><td><div class="input-with-action"><select data-k="maintenance.auto_audit" data-kind="bool" aria-label="自动归档审计"><option value="true" >开启</option><option value="false" selected>关闭</option></select></div></td><td class="muted">关闭
+ <button class="ghost row-reset" data-def="maintenance.auto_audit" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="自动清理过期证据 maintenance.auto_retention" data-group="存储"><td><span class="pill row-group">存储</span>自动清理过期证据
+ <div class="muted">maintenance.auto_retention · 开启后每天按 retention.* 清理裁片与冒烟图（判例引用不删）</div></td><td><div class="input-with-action"><select data-k="maintenance.auto_retention" data-kind="bool" aria-label="自动清理过期证据"><option value="true" >开启</option><option value="false" selected>关闭</option></select></div></td><td class="muted">关闭
+ <button class="ghost row-reset" data-def="maintenance.auto_retention" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="必须带件号 infer.require_part_no" data-group="接入"><td><span class="pill row-group">接入</span>必须带件号
+ <div class="muted">infer.require_part_no · 开启后未带 part_no 的请求会被拒绝（追溯要求）</div></td><td><div class="input-with-action"><select data-k="infer.require_part_no" data-kind="bool" aria-label="必须带件号"><option value="true" >开启</option><option value="false" selected>关闭</option></select></div></td><td class="muted">关闭
+ <button class="ghost row-reset" data-def="infer.require_part_no" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="必须带批次 infer.require_batch_no" data-group="接入"><td><span class="pill row-group">接入</span>必须带批次
+ <div class="muted">infer.require_batch_no · 开启后未带 batch_no 的请求会被拒绝（按批统计要求）</div></td><td><div class="input-with-action"><select data-k="infer.require_batch_no" data-kind="bool" aria-label="必须带批次"><option value="true" >开启</option><option value="false" selected>关闭</option></select></div></td><td class="muted">关闭
+ <button class="ghost row-reset" data-def="infer.require_batch_no" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="裁片与 roi 尺寸容差（px） infer.crop_size_tolerance" data-group="接入"><td><span class="pill row-group">接入</span>裁片与 ROI 尺寸容差（px）
+ <div class="muted">infer.crop_size_tolerance · 裁片宽高与 ROI 宽高偏差超过该值则拒绝；0=关闭（范围 0 ~ 200）</div></td><td><div class="input-with-action"><input data-k="infer.crop_size_tolerance" data-kind="int" value="8" aria-label="裁片与 ROI 尺寸容差（px）"></div></td><td class="muted">8
+ <button class="ghost row-reset" data-def="infer.crop_size_tolerance" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="站位接入令牌 station.token" data-group="接入"><td><span class="pill row-group">接入</span>站位接入令牌
+ <div class="muted">station.token · 非空时 /infer 与 /station/* 必须带 X-Station-Token</div></td><td><div class="input-with-action"><input data-k="station.token" data-kind="str" value="" aria-label="站位接入令牌"><button class="ghost" data-gen-token title="生成随机令牌">生成</button><button class="ghost" data-copy-token title="复制到剪贴板">复制</button><button class="ghost" data-clear-token title="清空即关闭校验">清空</button></div></td><td class="muted"><button class="ghost row-reset" data-def="station.token" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="开放工位面板 ui.panel_enabled" data-group="接入"><td><span class="pill row-group">接入</span>开放工位面板
+ <div class="muted">ui.panel_enabled · 生产环境可关闭 /panel（测试页），关闭后访问返回 404</div></td><td><div class="input-with-action"><select data-k="ui.panel_enabled" data-kind="bool" aria-label="开放工位面板"><option value="true" selected>开启</option><option value="false" >关闭</option></select></div></td><td class="muted">开启
+ <button class="ghost row-reset" data-def="ui.panel_enabled" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="启用旧协议兼容接口 legacy.enabled" data-group="接入"><td><span class="pill row-group">接入</span>启用旧协议兼容接口
+ <div class="muted">legacy.enabled · 开启后监听 legacy.tcp_port / legacy.ws_port，供 NocodeRoi 等旧客户端直连</div></td><td><div class="input-with-action"><select data-k="legacy.enabled" data-kind="bool" aria-label="启用旧协议兼容接口"><option value="true" >开启</option><option value="false" selected>关闭</option></select></div></td><td class="muted">关闭
+ <button class="ghost row-reset" data-def="legacy.enabled" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议监听地址 legacy.bind" data-group="接入"><td><span class="pill row-group">接入</span>旧协议监听地址
+ <div class="muted">legacy.bind · 只对产线网段开放时填本机产线网卡 IP；0.0.0.0 表示所有网卡</div></td><td><div class="input-with-action"><input data-k="legacy.bind" data-kind="str" value="0.0.0.0" aria-label="旧协议监听地址"></div></td><td class="muted">0.0.0.0
+ <button class="ghost row-reset" data-def="legacy.bind" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议 tcp 端口 legacy.tcp_port" data-group="接入"><td><span class="pill row-group">接入</span>旧协议 TCP 端口
+ <div class="muted">legacy.tcp_port · 旧客户端 DetectionServer 默认 9000；0 = 不监听 TCP（范围 0 ~ 65535）</div></td><td><div class="input-with-action"><input data-k="legacy.tcp_port" data-kind="int" value="9000" aria-label="旧协议 TCP 端口"></div></td><td class="muted">9000
+ <button class="ghost row-reset" data-def="legacy.tcp_port" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议 websocket 端口 legacy.ws_port" data-group="接入"><td><span class="pill row-group">接入</span>旧协议 WebSocket 端口
+ <div class="muted">legacy.ws_port · 旧客户端选 WebSocket 时使用；0 = 不监听 WebSocket（范围 0 ~ 65535）</div></td><td><div class="input-with-action"><input data-k="legacy.ws_port" data-kind="int" value="9001" aria-label="旧协议 WebSocket 端口"></div></td><td class="muted">9001
+ <button class="ghost row-reset" data-def="legacy.ws_port" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议 tcp 分帧 legacy.tcp_framing" data-group="接入"><td><span class="pill row-group">接入</span>旧协议 TCP 分帧
+ <div class="muted">legacy.tcp_framing · Newline / Crlf / Nul / Length32 / Custom；必须与客户端一致</div></td><td><div class="input-with-action"><input data-k="legacy.tcp_framing" data-kind="str" value="Newline" aria-label="旧协议 TCP 分帧"></div></td><td class="muted">Newline
+ <button class="ghost row-reset" data-def="legacy.tcp_framing" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议自定义分隔符 legacy.tcp_delimiter" data-group="接入"><td><span class="pill row-group">接入</span>旧协议自定义分隔符
+ <div class="muted">legacy.tcp_delimiter · 仅 framing=Custom 生效；支持 \r \n \0 与 \xNN 转义</div></td><td><div class="input-with-action"><input data-k="legacy.tcp_delimiter" data-kind="str" value="\n" aria-label="旧协议自定义分隔符"></div></td><td class="muted">\n
+ <button class="ghost row-reset" data-def="legacy.tcp_delimiter" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议允许读取的目录 legacy.allowed_roots" data-group="接入"><td><span class="pill row-group">接入</span>旧协议允许读取的目录
+ <div class="muted">legacy.allowed_roots · 空 = 全部拒绝（安全默认）；填旧客户端裁剪图目录，客户端与平台需都能访问</div></td><td><div class="input-with-action"><div class="chips" data-chips="legacy.allowed_roots"><input type="hidden" data-k="legacy.allowed_roots" data-kind="list" value="" aria-label="旧协议允许读取的目录"><div class="chip-list"></div><div class="chip-new"><input class="chip-input" placeholder="输入理由，回车或点添加" aria-label="新增旧协议允许读取的目录"><button type="button" class="ghost chip-add">添加</button></div></div></div></td><td class="muted"><button class="ghost row-reset" data-def="legacy.allowed_roots" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="旧协议单图上限（mb） legacy.max_image_mb" data-group="接入"><td><span class="pill row-group">接入</span>旧协议单图上限（MB）
+ <div class="muted">legacy.max_image_mb · 超过则拒绝，防止误传大图撑爆内存（范围 1 ~ 512）</div></td><td><div class="input-with-action"><input data-k="legacy.max_image_mb" data-kind="int" value="32" aria-label="旧协议单图上限（MB）"></div></td><td class="muted">32
+ <button class="ghost row-reset" data-def="legacy.max_image_mb" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="模型空闲回收（分钟） serving.cache_ttl_min" data-group="服务"><td><span class="pill row-group">服务</span>模型空闲回收（分钟）
+ <div class="muted">serving.cache_ttl_min · 站位无请求超过该时长即释放引用；无引用后卸载模型（范围 1 ~ 1440）</div></td><td><div class="input-with-action"><input data-k="serving.cache_ttl_min" data-kind="int" value="15" aria-label="模型空闲回收（分钟）"></div></td><td class="muted">15
+ <button class="ghost row-reset" data-def="serving.cache_ttl_min" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="同时常驻模型上限 serving.cache_max" data-group="服务"><td><span class="pill row-group">服务</span>同时常驻模型上限
+ <div class="muted">serving.cache_max · 超过时优先卸载无引用且最久未用的模型（范围 1 ~ 16）</div></td><td><div class="input-with-action"><input data-k="serving.cache_max" data-kind="int" value="4" aria-label="同时常驻模型上限"></div></td><td class="muted">4
+ <button class="ghost row-reset" data-def="serving.cache_max" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="onnx 输入范围 infer.onnx_input_range" data-group="接入"><td><span class="pill row-group">接入</span>ONNX 输入范围
+ <div class="muted">infer.onnx_input_range · pm1=[-1,1]（anomalib 导出默认）；unit=[0,1]；需与导出时的预处理一致</div></td><td><div class="input-with-action"><input data-k="infer.onnx_input_range" data-kind="str" value="pm1" aria-label="ONNX 输入范围"></div></td><td class="muted">pm1
+ <button class="ghost row-reset" data-def="infer.onnx_input_range" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="onnx 分数聚合 infer.onnx_aggregate" data-group="接入"><td><span class="pill row-group">接入</span>ONNX 分数聚合
+ <div class="muted">infer.onnx_aggregate · max=取异常峰值；mean=取均值</div></td><td><div class="input-with-action"><input data-k="infer.onnx_aggregate" data-kind="str" value="max" aria-label="ONNX 分数聚合"></div></td><td class="muted">max
+ <button class="ghost row-reset" data-def="infer.onnx_aggregate" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="裁片最小边长（px） gate.min_side" data-group="守门"><td><span class="pill row-group">守门</span>裁片最小边长（px）
+ <div class="muted">gate.min_side · 低于则拒绝（范围 8 ~ 2048）</div></td><td><div class="input-with-action"><input data-k="gate.min_side" data-kind="int" value="32" aria-label="裁片最小边长（px）"></div></td><td class="muted">32
+ <button class="ghost row-reset" data-def="gate.min_side" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="亮度下限 gate.min_brightness" data-group="守门"><td><span class="pill row-group">守门</span>亮度下限
+ <div class="muted">gate.min_brightness · 0–255（范围 0 ~ 255）</div></td><td><div class="input-with-action"><input data-k="gate.min_brightness" data-kind="float" value="10" aria-label="亮度下限"></div></td><td class="muted">10
+ <button class="ghost row-reset" data-def="gate.min_brightness" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="亮度上限 gate.max_brightness" data-group="守门"><td><span class="pill row-group">守门</span>亮度上限
+ <div class="muted">gate.max_brightness · 0–255（范围 0 ~ 255）</div></td><td><div class="input-with-action"><input data-k="gate.max_brightness" data-kind="float" value="245" aria-label="亮度上限"></div></td><td class="muted">245
+ <button class="ghost row-reset" data-def="gate.max_brightness" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="对比度下限（标准差） gate.min_contrast" data-group="守门"><td><span class="pill row-group">守门</span>对比度下限（标准差）
+ <div class="muted">gate.min_contrast · 低于则视为无纹理（范围 0 ~ 128）</div></td><td><div class="input-with-action"><input data-k="gate.min_contrast" data-kind="float" value="5" aria-label="对比度下限（标准差）"></div></td><td class="muted">5
+ <button class="ghost row-reset" data-def="gate.min_contrast" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="默认显示参考样例 review.show_references_default" data-group="复核"><td><span class="pill row-group">复核</span>默认显示参考样例
+ <div class="muted">review.show_references_default · 关掉后复核页默认折叠，需手动展开</div></td><td><div class="input-with-action"><select data-k="review.show_references_default" data-kind="bool" aria-label="默认显示参考样例"><option value="true" selected>开启</option><option value="false" >关闭</option></select></div></td><td class="muted">开启
+ <button class="ghost row-reset" data-def="review.show_references_default" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="灰区处理方式 review.gray_route" data-group="复核"><td><span class="pill row-group">复核</span>灰区处理方式
+ <div class="muted">review.gray_route · queue=进待复核并提示人工；stop=直接拦停，等人工放行</div></td><td><div class="input-with-action"><select data-k="review.gray_route" data-kind="str" aria-label="灰区处理方式"><option value="queue" selected>进待复核，提示人工</option><option value="stop" >直接拦停，等人工放行</option></select></div></td><td class="muted">进待复核
+ <button class="ghost row-reset" data-def="review.gray_route" hidden>恢复默认</button></td><td class="muted">—</td></tr><tr data-row="改判理由 reasons.list" data-group="理由预设"><td><span class="pill row-group">理由预设</span>改判理由
+ <div class="muted">reasons.list · 逐个添加，最多 10 条</div></td><td><div class="input-with-action"><div class="chips" data-chips="reasons.list"><input type="hidden" data-k="reasons.list" data-kind="list" value="划痕,脏污,压伤,误报,其他" aria-label="改判理由"><div class="chip-list"></div><div class="chip-new"><input class="chip-input" placeholder="输入理由，回车或点添加" aria-label="新增改判理由"><button type="button" class="ghost chip-add">添加</button></div></div></div></td><td class="muted">划痕、脏污、压伤、误报、其他
+ <button class="ghost row-reset" data-def="reasons.list" hidden>恢复默认</button></td><td class="muted">—</td></tr></tbody></table></div></div></section><section><h2>不在页面上的配置</h2><div class="muted" style="line-height:2"><b>启动级</b>：端口、数据库路径、数据目录、日志级别、本班白名单 → 改配置文件后重启。<br><b>版本绑定</b>：ROI、阈值 → 跟模型版本走，改它们等于产生新版本。
+ </div></section><div class="savebar" id="setBar" hidden><span id="setCount">0 项未保存</span><button class="ghost" id="setReset">放弃修改</button><button class="act" id="setSave">保存修改</button></div></main></div>
+<hr class="pv-cut">
+<div class="pv-label"><span>新建向导（薄荷纸）</span><code>#/wizard</code></div>
+<div class="shell" data-page-label="#/wizard"><main data-page="wizard"><section><h2>新建向导 <span class="pill">一条链路：编码 → 模型 → 样品 → 训练 → 发布</span></h2><p class="muted" style="margin:0 0 12px">只显示当前该做的一步；完成后自动进入下一步，随时可从左侧导航离开。</p><div class="wiz-step cur"><div class="wiz-head"><span class="wiz-no">1</span><b>建编码</b><span class="muted">产品编码是入口，操作工只认它</span></div><div class="wiz-body"><div class="form"><div><label for="wz_code">编码<span class="req"> *</span></label><input id="wz_code" placeholder="AB-1234-01"></div><div><label for="wz_family">零件<span class="req"> *</span></label><input id="wz_family" list="wzFamilies" placeholder="支架类"></div><div><label for="wz_part">型号</label><input id="wz_part" placeholder="全型"></div><div><button class="act" id="wzCreateCode">建编码</button></div></div><div class="form"><div><label for="wz_pick">或选择已有编码</label><select id="wz_pick"><option value="">—</option><option value="AB-1">AB-1</option><option value="AB-2">AB-2</option></select></div></div></div></div><div class="wiz-step "><div class="wiz-head"><span class="wiz-no">2</span><b>建模型并绑定</b><span class="muted">模型提供判断能力，一个模型可服务多个编码</span></div></div><div class="wiz-step "><div class="wiz-head"><span class="wiz-no">3</span><b>导入样品判例</b><span class="muted">每张图给一个结论，判例是训练数据来源</span></div></div><div class="wiz-step "><div class="wiz-head"><span class="wiz-no">4</span><b>数据集冻结并训练</b><span class="muted">训练只读冻结快照，可复现</span></div></div><div class="wiz-step "><div class="wiz-head"><span class="wiz-no">5</span><b>冒烟并发布</b><span class="muted">用候选版本试判一张图，再发布为生效</span></div></div></section></main></div>
+</body>
+</html>
