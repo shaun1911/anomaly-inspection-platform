@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e94d3a01-25b0-4baf-a2d2-8ab6f4a75dbf",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "F:\\anomaly\\.archify\\workflow-platform-logic-20261206-082850\\candidate.json",
+  "output": "F:\\anomaly\\docs\\diagrams\\platform-workflow.html",
+  "specification": {
+    "sha256": "388bc8458e16937bd05629840a729a72c0a1b8e5a1b33e71160ce05cc573121e",
+    "bytes": 8372
+  },
+  "artifact": {
+    "sha256": "38915dbddc1fb286abe616d3ee0e654a66b3bc9f4ea45923f4ada7b091679ad2",
+    "bytes": 864829
+  }
+}

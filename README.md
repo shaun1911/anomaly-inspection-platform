@@ -2,8 +2,10 @@
 
 面向单条产线的表面缺陷检测平台：**中心推理 + 判例沉淀 + 抽检验收**，Windows 单机部署，纯内网运行。
 
-> 当前处于 **v1 开发中**：接口与页面可跑通，预测器为假实现（确定性分数），训练为模拟器。
-> 设计冻结与验收标准见 [`docs/designs/工业表面缺陷检测平台-v1.md`](docs/designs/工业表面缺陷检测平台-v1.md)。
+> 当前状态：**v1 可现场试用**。真实训练（anomalib 2.7 + PatchCore）与真实 ONNX 推理已跑通；
+> 数据库 schema v17；工位端有 C# 客户端（含 INI 输出、PLC、多区域）。
+> 上手看 [`docs/使用说明.md`](docs/使用说明.md)；功能逻辑总览见
+> [`docs/diagrams/platform-workflow.html`](docs/diagrams/platform-workflow.html)（可交互流程图）。
 
 ---
 
@@ -11,17 +13,21 @@
 
 | 能力 | 状态 |
 |---|---|
-| 编码 / 模型 / 版本 / 绑定 / ROI / 阈值 CRUD | ✅ 含停用、归档、解绑 |
-| 推理链路：入口守门 → 三态判定 → 证据落库 → 裁片查看 | ✅ 假预测器 |
-| 复核队列：按件聚合、领取、暂缓回收站、筛选、参考样例 | ✅ 键盘可操作 |
+| 编码 / 模型 / 版本 / 绑定 / ROI / 阈值 CRUD | ✅ 含停用、归档、解绑、历史 rev |
+| **多区域**：一个编码多块 ROI，按「编码+站位」定，不拆编码 | ✅ 含批量粘贴、整代替换、历史留档 |
+| 推理链路：解析 → 守门 → 区域裁切 → ONNX → 三态判定 → 证据落库 | ✅ 真实 PatchCore/ONNX |
+| 复核队列：按件聚合、领取（15 分钟自动释放）、暂缓回收站、参考样例 | ✅ 键盘可操作 |
 | 判例库：去重、冲突检测、软删、来源回指、按件聚合、分页、导出 | ✅ |
 | 数据集：零件/模型快照、冻结、校验和、导出、冻结后核对 | ✅ |
-| 训练与发布：训练必须引用冻结数据集 → 候选 → 发布 → 回滚 | ✅ 模拟训练器 |
-| 设置：14 项运行时配置，守门阈值已生效 | ✅ |
+| 训练与发布：训练引用冻结数据集 → 候选 → 冒烟 → 导出 ONNX → 发布 → 回滚 | ✅ 真实训练 |
+| 设置：39 项 / 9 组运行时配置（抽样、判定、训练、存储、接入、服务、守门、复核、理由） | ✅ 暂存后统一保存 |
 | 抽检批次：盲判（不泄底）+ 三方签字 + 漏检/过杀指标 | ✅ |
-| 五步新建向导 | ⬜ 待做 |
+| 旧协议兼容：现场 NocodeRoi 客户端直连（TCP/WebSocket，模型路径 → 编码/站位/区域） | ✅ 可选开启 |
+| 工位端：浏览器面板 `/panel` + C# 客户端（INI 输出、等图、PLC Modbus/S7） | ✅ |
+| 五步新建向导 | ✅ |
 
-测试：`pytest` 155 项全绿。
+测试：`pytest` 299 项全绿；`node scripts/web_snapshot.mjs` 14 条路由渲染快照一致。
+
 
 ---
 
@@ -50,13 +56,27 @@ python -m venv .venv --system-site-packages
 
 ---
 
-''## API 文档
+## 文档导航
+
+| 想干什么 | 看这个 |
+|---|---|
+| 上手用起来（启动、十分钟跑通、每个页面怎么用、排障） | [`docs/使用说明.md`](docs/使用说明.md) |
+| 理解功能逻辑（判定链、阈值、复核、训练发布、多区域、旧协议、数据分层） | 同上 §5，配 [`docs/diagrams/platform-workflow.html`](docs/diagrams/platform-workflow.html) |
+| 厂商/二次开发对接 | [`docs/api/README.md`](docs/api/README.md)、[`docs/api/endpoints.md`](docs/api/endpoints.md)、`/docs` |
+| 现场旧客户端直连 | [`docs/vendor/legacy-protocol.md`](docs/vendor/legacy-protocol.md) |
+| C# 工位客户端 | [`station-client/README.md`](station-client/README.md) |
+| 部署/迁移/升级 | [`docs/deploy/windows-deploy.md`](docs/deploy/windows-deploy.md) |
+| 视觉规范（当前按 Basecamp 语汇） | [`docs/designs/admin-style-basecamp.md`](docs/designs/admin-style-basecamp.md) |
+| 管理页组件层与渲染快照 | [`docs/designs/admin-ui-components.md`](docs/designs/admin-ui-components.md) |
+
+## API 文档
 
 - 使用说明：[`docs/api/README.md`](docs/api/README.md)（认证、错误体、判定路由、示例）
 - 端点清单：[`docs/api/endpoints.md`](docs/api/endpoints.md)（由 `scripts/gen_api_doc.py` 生成）
 - 运行时 Swagger：`/docs`，机器可读：`/openapi.json`
 
-## 部署到另一台电脑（服务端）'
+
+## 部署到另一台电脑（服务端）
 
 服务端**不需要 CUDA/torch**，依赖只有 FastAPI / uvicorn / Pillow / numpy。
 
@@ -76,18 +96,20 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 完整步骤（防火墙、开机自启、离线安装、升级回滚、数据搬迁）见
 [`docs/deploy/windows-deploy.md`](docs/deploy/windows-deploy.md)。
 
-## 目录结构'
+## 目录结构
 
 ```
 aip/src/aip/            服务端（store 迁移、cases、importer、settings、api/*）
 aip/web/                工位面板与后台页面（单文件，无构建）
-aip/src/aip/db/migrations/   SQL 迁移（可升可降）
-scripts/                开发服务、演示数据、回填工具
-tests/                  pytest（107 项）
-docs/designs/           设计文档与页面设计
-docs/review/            四轮金鱼评审记录与索引
-docs/tasks/             W1–W14 任务拆解
-docs/report/shots/      页面截图
+aip/src/aip/db/migrations/   SQL 迁移（可升可降，当前 v17）
+scripts/                开发服务、演示数据、回填/自检脚本、渲染快照工具
+tests/                  pytest（299 项）
+docs/使用说明.md         使用说明 + 功能逻辑（给现场/工艺/质量看）
+docs/diagrams/          流程图（archify 生成，单文件可交互）
+docs/designs/           设计与视觉文档
+docs/api/               接口说明与端点清单（生成）
+docs/vendor/            厂商对接文档（旧协议、工位端）
+station-client/         C# 工位客户端（WinForms）
 configs/                白名单等启动级配置
 ```
 

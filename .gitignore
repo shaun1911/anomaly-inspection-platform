@@ -53,3 +53,5 @@ NocodeRoi-Source-*.zip
 
 # 第三方设计分析文件（getdesign.md 生成，不属于本项目）
 basecamp/
+# archify 生成过程目录（产物在 docs/diagrams/）
+.archify/

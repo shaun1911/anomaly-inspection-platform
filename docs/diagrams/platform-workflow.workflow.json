@@ -1,0 +1,430 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "异常检测平台 · 功能逻辑（一次判定到下一次上岗）",
+  "subtitle": "现场取图 → 解析裁切 → 推理判定 → 门禁复核 → 判例沉淀 → 训练发布 → 回到工位",
+  "locale": "zh-CN",
+  "visual_preset": "classic",
+  "quality_profile": "showcase",
+  "output": "docs/diagrams/platform-workflow.html"
+ },
+ "lanes": [
+  {
+   "id": "field",
+   "label": "现场"
+  },
+  {
+   "id": "intake",
+   "label": "接入与解析"
+  },
+  {
+   "id": "judge",
+   "label": "推理与判定"
+  },
+  {
+   "id": "review",
+   "label": "门禁与复核",
+   "variant": "exception"
+  },
+  {
+   "id": "store",
+   "label": "事实与存证"
+  },
+  {
+   "id": "learn",
+   "label": "判例与训练"
+  }
+ ],
+ "phases": [
+  {
+   "id": "capture",
+   "label": "取图与换型",
+   "fromCol": 0,
+   "toCol": 1
+  },
+  {
+   "id": "decide",
+   "label": "裁切 + 推理 + 阈值",
+   "fromCol": 2,
+   "toCol": 3,
+   "variant": "emphasis"
+  },
+  {
+   "id": "settle",
+   "label": "复核与沉淀",
+   "fromCol": 4,
+   "toCol": 5,
+   "variant": "dashed"
+  }
+ ],
+ "groups": [
+  {
+   "id": "entry",
+   "label": "两条入口同一条链路",
+   "lane": "intake",
+   "fromCol": 1,
+   "toCol": 2
+  },
+  {
+   "id": "guard",
+   "label": "尺寸与阈值守卫",
+   "lane": "judge",
+   "fromCol": 3,
+   "toCol": 3,
+   "variant": "emphasis"
+  },
+  {
+   "id": "human",
+   "label": "人在回路",
+   "lane": "review",
+   "fromCol": 4,
+   "toCol": 4,
+   "variant": "security"
+  },
+  {
+   "id": "flywheel",
+   "label": "数据飞轮",
+   "lane": "learn",
+   "fromCol": 5,
+   "toCol": 5,
+   "variant": "dashed"
+  }
+ ],
+ "mainPath": [
+  "plc",
+  "station",
+  "token",
+  "resolve",
+  "zone",
+  "crop",
+  "onnx",
+  "decide",
+  "route",
+  "review",
+  "case",
+  "ds",
+  "train",
+  "publish"
+ ],
+ "nodes": [
+  {
+   "id": "plc",
+   "lane": "field",
+   "col": 0,
+   "type": "external",
+   "icon": "start",
+   "label": "PLC / 相机",
+   "sublabel": "触发取图，写盘",
+   "width": 140
+  },
+  {
+   "id": "legacy",
+   "lane": "field",
+   "col": 1,
+   "type": "external",
+   "icon": "external",
+   "label": "旧 NocodeRoi",
+   "sublabel": "net:<模型>#images:<图>#start",
+   "width": 150
+  },
+  {
+   "id": "operator",
+   "lane": "review",
+   "col": 3,
+   "type": "external",
+   "icon": "person",
+   "label": "操作员",
+   "sublabel": "复核 / 误判上报",
+   "width": 130
+  },
+  {
+   "id": "station",
+   "lane": "intake",
+   "col": 1,
+   "type": "backend",
+   "icon": "backend",
+   "label": "工位请求 /infer",
+   "sublabel": "编码 + 站位 + 一张图",
+   "tag": "sync / async",
+   "width": 150
+  },
+  {
+   "id": "token",
+   "lane": "review",
+   "col": 1,
+   "type": "security",
+   "icon": "security",
+   "label": "站令牌 + 幂等键",
+   "sublabel": "同图同区域不重复判",
+   "width": 140
+  },
+  {
+   "id": "resolve",
+   "lane": "intake",
+   "col": 2,
+   "type": "backend",
+   "icon": "backend",
+   "label": "解析编码",
+   "sublabel": "编码 → 绑定模型 → 生效版本",
+   "width": 155
+  },
+  {
+   "id": "zone",
+   "lane": "intake",
+   "col": 3,
+   "type": "backend",
+   "icon": "backend",
+   "label": "解析区域",
+   "sublabel": "编码+站位 → 编码默认 → 版本 ROI",
+   "tag": "一个产品多块 ROI",
+   "width": 170
+  },
+  {
+   "id": "crop",
+   "lane": "intake",
+   "col": 3,
+   "type": "backend",
+   "icon": "backend",
+   "label": "裁片与尺寸守卫",
+   "sublabel": "尺寸不符就 422，不猜",
+   "width": 150,
+   "yOffset": 96
+  },
+  {
+   "id": "onnx",
+   "lane": "judge",
+   "col": 3,
+   "type": "messagebus",
+   "icon": "messagebus",
+   "label": "ONNX 推理（CPU）",
+   "sublabel": "PatchCore · zero_one · max",
+   "width": 160,
+   "yOffset": 96
+  },
+  {
+   "id": "decide",
+   "lane": "judge",
+   "col": 4,
+   "type": "backend",
+   "icon": "decision",
+   "label": "阈值判定",
+   "sublabel": "th_lo / th_hi：ok · 灰区 · ng",
+   "width": 160
+  },
+  {
+   "id": "facts",
+   "lane": "store",
+   "col": 4,
+   "type": "database",
+   "icon": "database",
+   "label": "事实与审计",
+   "sublabel": "job / result / 操作审计",
+   "width": 145
+  },
+  {
+   "id": "route",
+   "lane": "review",
+   "col": 4,
+   "type": "security",
+   "icon": "decision",
+   "label": "门禁路由",
+   "sublabel": "放行 · 拦截 · 进待复核",
+   "tag": "灰度→NG",
+   "width": 150,
+   "yOffset": 96
+  },
+  {
+   "id": "review",
+   "lane": "review",
+   "col": 4,
+   "type": "backend",
+   "icon": "person",
+   "label": "复核队列",
+   "sublabel": "领取 · 判 OK/NG · 暂缓",
+   "width": 145,
+   "yOffset": 192
+  },
+  {
+   "id": "case",
+   "lane": "learn",
+   "col": 5,
+   "type": "database",
+   "icon": "database",
+   "label": "判例库",
+   "sublabel": "一张图一条结论 + 理由",
+   "width": 150
+  },
+  {
+   "id": "ds",
+   "lane": "learn",
+   "col": 5,
+   "type": "database",
+   "icon": "database",
+   "label": "数据集",
+   "sublabel": "冻结 + 校验和",
+   "tag": "训练只认冻结集",
+   "width": 145,
+   "yOffset": 96
+  },
+  {
+   "id": "train",
+   "lane": "learn",
+   "col": 5,
+   "type": "messagebus",
+   "icon": "messagebus",
+   "label": "训练任务",
+   "sublabel": "anomalib · 候选版本",
+   "width": 145,
+   "yOffset": 192
+  },
+  {
+   "id": "publish",
+   "lane": "learn",
+   "col": 5,
+   "type": "backend",
+   "icon": "success",
+   "label": "发布 assist",
+   "sublabel": "下一件就按新版本判",
+   "width": 145,
+   "yOffset": 288
+  }
+ ],
+ "edges": [
+  {
+   "id": "plc-station",
+   "from": "plc",
+   "to": "station",
+   "label": "推图",
+   "variant": "emphasis",
+   "role": "main"
+  },
+  {
+   "id": "legacy-resolve",
+   "from": "legacy",
+   "to": "resolve",
+   "label": "模型路径 → 编码",
+   "variant": "dashed",
+   "role": "branch"
+  },
+  {
+   "id": "station-token",
+   "from": "station",
+   "to": "token",
+   "label": "校验",
+   "variant": "security",
+   "role": "main"
+  },
+  {
+   "id": "token-resolve",
+   "from": "token",
+   "to": "resolve",
+   "variant": "default",
+   "role": "main"
+  },
+  {
+   "id": "resolve-zone",
+   "from": "resolve",
+   "to": "zone",
+   "label": "取区域",
+   "variant": "emphasis",
+   "role": "main"
+  },
+  {
+   "id": "zone-crop",
+   "from": "zone",
+   "to": "crop",
+   "label": "按区域裁",
+   "variant": "default",
+   "role": "main"
+  },
+  {
+   "id": "crop-onnx",
+   "from": "crop",
+   "to": "onnx",
+   "label": "推给模型",
+   "variant": "default",
+   "role": "main"
+  },
+  {
+   "id": "onnx-decide",
+   "from": "onnx",
+   "to": "decide",
+   "label": "分数",
+   "variant": "emphasis",
+   "role": "main"
+  },
+  {
+   "id": "decide-facts",
+   "from": "decide",
+   "to": "facts",
+   "label": "落库",
+   "variant": "dashed",
+   "role": "async"
+  },
+  {
+   "id": "decide-route",
+   "from": "decide",
+   "to": "route",
+   "label": "OK / NG / 灰区",
+   "variant": "default",
+   "role": "main"
+  },
+  {
+   "id": "route-review",
+   "from": "route",
+   "to": "review",
+   "label": "灰区与 NG 进队",
+   "variant": "security",
+   "role": "branch"
+  },
+  {
+   "id": "operator-review",
+   "from": "operator",
+   "to": "review",
+   "label": "人工判",
+   "variant": "default",
+   "role": "branch"
+  },
+  {
+   "id": "review-case",
+   "from": "review",
+   "to": "case",
+   "label": "转判例",
+   "variant": "emphasis",
+   "role": "main"
+  },
+  {
+   "id": "case-ds",
+   "from": "case",
+   "to": "ds",
+   "label": "加入并冻结",
+   "variant": "default",
+   "role": "main"
+  },
+  {
+   "id": "ds-train",
+   "from": "ds",
+   "to": "train",
+   "label": "训练",
+   "variant": "default",
+   "role": "main"
+  },
+  {
+   "id": "train-publish",
+   "from": "train",
+   "to": "publish",
+   "label": "候选 → 发布",
+   "variant": "emphasis",
+   "role": "main"
+  },
+  {
+   "id": "publish-station",
+   "from": "publish",
+   "to": "station",
+   "label": "版本生效",
+   "variant": "emphasis",
+   "role": "return"
+  }
+ ]
+}
