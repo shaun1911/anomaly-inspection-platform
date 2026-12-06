@@ -1241,9 +1241,9 @@ async function renderCode(code) {
 
       <h3 style="font-size:13px;margin:14px 0 6px">按站位区域（一个站位可多块，优先于版本 ROI）</h3>
       <p class="muted" style="margin:0 0 8px">工位取区域顺序：编码+站位 → 编码默认 → 模型版本。工装调整只改这里，不用重新训练。一个产品一个模型，区域只决定「裁哪块」。</p>
-      ${zoneSets.length ? `<div class="table-wrap"><table><caption class="sr-only">按站位区域</caption>
-        <thead><tr><th scope="col">站位</th><th scope="col">区域</th><th scope="col">rev</th><th scope="col">修改人</th><th scope="col">时间</th><th scope="col"></th></tr></thead>
-        <tbody>${zoneSets.map((s, i) => `<tr>
+      ${zoneSets.length ? `<div class="table-wrap">${ui.table("按站位区域",
+        ["站位", "区域", "rev", "修改人", "时间", ""],
+        zoneSets.map((s, i) => `<tr>
           <td>${s.station ? esc(s.station) : '<span class="muted">编码默认</span>'}</td>
           <td>${s.zones.map(z => `<div><span class="tag">${esc(z.key)}</span> ${esc(z.name)} <span class="muted">${esc(z.rect.join(","))}</span></div>`).join("")}</td>
           <td>${s.rev}</td>
@@ -1251,8 +1251,8 @@ async function renderCode(code) {
           <td class="muted">${fmtTime(s.updated_at)}</td>
           <td><button class="ghost" data-zone-edit="${i}">编辑</button>
               <button class="ghost" data-zone-clear="${i}">撤销</button></td>
-        </tr>`).join("")}</tbody></table></div>`
-        : '<div class="empty">还没有按站位区域，工位会回退到版本 ROI。下面填站位、每行一块区域即可。</div>'}
+        </tr>`).join(""))}</div>`
+        : ui.empty("还没有按站位区域，工位会回退到版本 ROI。下面填站位、每行一块区域即可。")}
       <div class="zone-editor" style="margin-top:10px">
         <div class="filterbar" style="margin:0 0 8px">
           <input id="zone_station" placeholder="站位（留空=编码默认）" style="width:210px" aria-label="站位">
@@ -1270,20 +1270,18 @@ async function renderCode(code) {
 
       <div class="row" style="margin-top:8px">
         <button class="ghost" id="btnCfgHistory">配置历史管理（ROI ${(d.config_history || []).length} · 阈值 ${(d.threshold_history || []).length}）</button>
-      </div>` : `<div class="empty">这个编码还没有可用版本。<b>下一步</b>：先绑定模型，并让该模型有一个 assist/shadow 版本。</div>`}
+      </div>` : ui.empty("这个编码还没有可用版本。<b>下一步</b>：先绑定模型，并让该模型有一个 assist/shadow 版本。")}
     </section>`;
 
   const judgmentHtml = `
     <section>
       <h2>最近判定 <span class="pill">最近 20 条</span></h2>
-      ${d.recent_results.length === 0 ? `<div class="empty">这个编码还没有判定记录。<b>下一步</b>：去工位面板扫码换型并推图。</div>` : `
-      <table><caption class="sr-only">最近判定</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">分数</th><th scope="col">结论</th><th scope="col">确认</th><th scope="col">时间</th></tr></thead>
-        <tbody>${d.recent_results.map(r => `<tr data-shot="${r.id}" style="cursor:pointer">
+      ${d.recent_results.length === 0 ? ui.empty("这个编码还没有判定记录。<b>下一步</b>：去工位面板扫码换型并推图。") : `
+      ${ui.table("最近判定", ["#", "分数", "结论", "确认", "时间"],
+        d.recent_results.map(r => `<tr data-shot="${r.id}" style="cursor:pointer">
           <td>${r.id}</td><td>${r.score.toFixed(3)}</td><td>${r.label === "ng" ? `<span class="tag ng">NG</span>` : r.label === "ok" ? `<span class="tag ok">OK</span>` : `<span class="tag gray">灰区</span>`}</td>
           <td>${r.confirmed_by ? esc(r.confirmed_by) : (r.label === 'ok' ? '<span class="muted">—</span>' : '<span class="muted">待复核</span>')}</td>
-          <td class="muted">${fmtTime(r.created_at)}</td></tr>`).join("")}
-        </tbody></table>`}
+          <td class="muted">${fmtTime(r.created_at)}</td></tr>`).join(""))}`}
     </section>`;
 
   const timelineHtml = `
@@ -1390,12 +1388,8 @@ async function renderCode(code) {
     $("cfgTabRoi").textContent = `ROI（${cfg.length}）`;
     $("cfgTabTh").textContent = `阈值（${ths.length}）`;
     $("cfgBody").innerHTML = `
-      <div id="cfgRoi">${cfg.length ? `<table><caption class="sr-only">ROI 历史</caption>
-        <thead><tr><th scope="col">ROI rev</th><th scope="col">矩形</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
-        <tbody>${roiRows}</tbody></table>` : '<div class="empty">还没有 ROI 记录</div>'}</div>
-      <div id="cfgTh" hidden>${ths.length ? `<table><caption class="sr-only">阈值历史</caption>
-        <thead><tr><th scope="col">阈值 rev</th><th scope="col">ROI rev</th><th scope="col">th_lo / th_hi</th><th scope="col">原因</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
-        <tbody>${thRows}</tbody></table>` : '<div class="empty">还没有阈值记录</div>'}</div>`;
+      <div id="cfgRoi">${cfg.length ? ui.table("ROI 历史", ["ROI rev", "矩形", "时间", "操作"], roiRows) : ui.empty("还没有 ROI 记录")}</div>
+      <div id="cfgTh" hidden>${ths.length ? ui.table("阈值历史", ["阈值 rev", "ROI rev", "th_lo / th_hi", "原因", "时间", "操作"], thRows) : ui.empty("还没有阈值记录")}</div>`;
     const showTab = (tab) => {
       $("cfgRoi").hidden = tab !== "roi";
       $("cfgTh").hidden = tab !== "th";
