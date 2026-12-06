@@ -51,6 +51,7 @@ function normalize(html) {
     .replace(/\b\d{2}:\d{2}:\d{2}\b/g, "<TIME>")
     .replace(/\d{4}-W\d{2}/g, "<WEEK>")
     .replace(/\d+\s*(秒|分钟|小时|天)/g, "<AGE>")
+    .replace(/\d+\s*分(?![钟])/g, "<AGE>")
     .replace(/aip-[0-9a-f]{32}/gi, "<TMP>")
     .replace(/>\s+</g, "><")
     .replace(/[ \t]{2,}/g, " ")

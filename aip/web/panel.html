@@ -6,69 +6,67 @@
 <meta name="color-scheme" content="dark">
 <title>AIP 工位面板</title>
 <style>
-  /* 与 admin 同源（basecamp/DESIGN.md）：暗色终端纸面。
-     画布 ink-deepest、纸片 ink-deep、动作色只有一种蓝；状态绿/红/琥珀是单用途信号，
-     所以「OK/NG」这种大字保持高饱和——它是产线要一眼看到的东西，不是装饰。
-     深度用五层纸叠阴影 + 内嵌细边，不用边框；标签与键名用等宽。 */
+  /* 与 admin 同源（supabase/DESIGN.md）的深色终端：
+     画布 canvas-night、面板 #202020、发丝线分隔；唯一彩色事件是翡翠绿主按钮（绿底近黑字）。
+     OK/NG 大字仍保留高饱和——那是产线要一眼看到的信号，不参与「单色」约束。 */
   :root{
     color-scheme:dark;
-    --pri:#2377d2;
-    --ok:#4cc38a; --warn:#e0a33a; --bad:#f0796a;
-    --g0:#0b151b;   /* 画布 */
-    --g1:#1b2930;   /* 纸片 */
-    --g2:#131f25;   /* 纸上再压一层 */
-    --t1:#e1e5e8; --t2:#a7b2ba; --t3:#8a949c;
-    --edge:rgba(255,255,255,.09);
-    --ring:rgba(35,119,210,.6);
-    --shadow-1:0 1px 1px rgba(0,0,0,.18),0 2px 2px -1px rgba(0,0,0,.18),0 4px 6px -2px rgba(0,0,0,.18),0 8px 12px -4px rgba(0,0,0,.18),0 16px 24px -8px rgba(0,0,0,.18);
-    --shadow-3:0 2px 3px rgba(0,0,0,.3),0 4px 6px -1px rgba(0,0,0,.3),0 8px 12px -2px rgba(0,0,0,.3),0 16px 24px -6px rgba(0,0,0,.3),0 28px 44px -10px rgba(0,0,0,.45);
-    --sans:system-ui,-apple-system,"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
-    --mono:ui-monospace,"Cascadia Mono","Segoe UI Mono",Consolas,"Microsoft YaHei UI",monospace;
-    --radius:.75em; --radius-sm:.5em;
+    --pri:#3ecf8e;
+    --pri-deep:#24b47e;
+    --on-pri:#171717;          /* 绿底上是近黑字，不是白字 */
+    --ok:#3ecf8e; --warn:#e0b93a; --bad:#ff6b6b;
+    --g0:#1c1c1c;   /* 画布 */
+    --g1:#202020;   /* 面板 */
+    --g2:#262626;   /* 面板内再压一层 */
+    --t1:#f5f5f5; --t2:#a3a3a3; --t3:#8a8a8a;
+    --edge:#333333;
+    --edge-strong:#444444;
+    --ring:rgba(62,207,142,.55);
+    --shadow-3:0 16px 48px rgba(0,0,0,.5);
+    --sans:Inter,system-ui,-apple-system,"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,Menlo,Monaco,"Cascadia Mono",Consolas,"Microsoft YaHei UI",monospace;
+    --radius:12px; --radius-sm:6px; --radius-xs:4px; --radius-dialog:16px;
   }
-  *{box-sizing:border-box}
+
+*{box-sizing:border-box}
   :focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
   ::placeholder{color:var(--t3);opacity:1}
-  body{margin:0;background:var(--g0);color:var(--t1);
-    font:17px/1.5 var(--sans);letter-spacing:-.01125em;-webkit-font-smoothing:antialiased}
-  header{display:flex;align-items:center;gap:16px;padding:14px 22px;background:var(--g1);
-    box-shadow:0 1px 0 rgba(255,255,255,.06),0 6px 18px -12px rgba(0,0,0,.6)}
+    body{margin:0;background:var(--g0);color:var(--t1);
+    font:max(16px,1.02vw)/1.5 var(--sans);letter-spacing:0;-webkit-font-smoothing:antialiased}
+    header{display:flex;align-items:center;gap:16px;padding:14px 22px;background:var(--g1);
+    border-bottom:1px solid var(--edge)}
   header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:-.0225em}
   .spacer{flex:1}
-  .pill{padding:3px 9px;border-radius:2.5px;background:var(--g2);color:var(--t2);
-    font-family:var(--mono);font-size:11.5px;letter-spacing:0}
+    .pill{padding:2px 9px;border-radius:9999px;background:var(--g2);color:var(--t1);font-size:12px}
   main{display:grid;grid-template-columns:1fr 380px;gap:16px;padding:16px 20px}
-  section{background:var(--g1);border:0;border-radius:var(--radius);padding:16px;
-    box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-1)}
-  h2{font-size:12px;margin:0 0 12px;color:var(--t3);font-weight:400;font-family:var(--mono);
-    text-transform:uppercase;letter-spacing:.08em}
-  label,.field-label{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;
-    letter-spacing:.08em;color:var(--t3);margin:10px 0 5px}
-  input,select{width:100%;padding:10px;border-radius:var(--radius-sm);border:0;background:var(--g1);
-    color:var(--t1);font-size:17px;box-shadow:inset 0 0 0 1px var(--edge)}
-  input:focus,select:focus{outline:0;box-shadow:inset 0 0 0 1px var(--pri),0 0 0 3px var(--ring)}
-  button{cursor:pointer;border:0;border-radius:var(--radius-sm);padding:12px 16px;font-size:17px;
-    font-weight:600;color:#fff;background:var(--pri);letter-spacing:-.01125em}
-  button:hover{background:#2c83e0}
-  button.ghost{background:transparent;color:var(--t1);box-shadow:inset 0 0 0 1px var(--edge)}
-  button.ghost:hover{background:rgba(255,255,255,.07)}
+    section{background:var(--g1);border:1px solid var(--edge);border-radius:var(--radius);padding:18px}
+    h2{font-size:13px;margin:0 0 12px;color:var(--t2);font-weight:500;letter-spacing:0}
+    label,.field-label{display:block;font-size:13px;color:var(--t2);margin:10px 0 5px}
+    input,select{width:100%;padding:10px 12px;border-radius:var(--radius-xs);border:1px solid var(--edge);
+    background:var(--g2);color:var(--t1);font-size:17px}
+    input:focus,select:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px var(--ring)}
+    button{cursor:pointer;border:0;border-radius:var(--radius-sm);padding:12px 16px;font-size:17px;
+    font-weight:500;color:var(--on-pri);background:var(--pri);letter-spacing:0}
+    button:hover{background:var(--pri-deep)}
+    button.ghost{background:transparent;color:var(--t1);border:1px solid var(--edge-strong)}
+    button.ghost:hover{background:var(--g2)}
   button.ok{background:#147a32}
   button.bad{background:#b8422f}
   button.warn{background:#8a5c12}
-  button:disabled{background:var(--g2);color:var(--t3);cursor:not-allowed;box-shadow:none}
+    button:disabled{background:var(--g2);color:var(--t3);cursor:not-allowed;border:1px solid var(--edge)}
   input[type=file]{padding:8px}
   input[type=file]::file-selector-button{background:var(--g2);color:var(--t1);border:0;
     border-radius:var(--radius-sm);padding:8px 12px;margin-right:10px;cursor:pointer;font-size:14px}
   .row{display:flex;gap:8px;margin-top:12px}
   .row button{flex:1}
   .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:42px;align-items:center}
-  .chip{background:var(--g2);border:0;color:var(--t1);border-radius:var(--radius-sm);
-    padding:8px 14px;font-size:14px;font-weight:500;box-shadow:inset 0 0 0 1px var(--edge)}
+    .chip{background:var(--g2);border:1px solid var(--edge);color:var(--t1);border-radius:var(--radius-sm);
+    padding:8px 14px;font-size:14px;font-weight:500}
   .chip small{color:var(--t3);font-size:12px}
-  .chip.on{background:var(--pri);color:#fff;box-shadow:none}
+    .chip.on{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
   #offlineBar{background:var(--bad);color:#2b0d09;padding:14px 20px;font-size:16px;font-weight:700;text-align:center}
   /* 判定横幅：语义信号，保留高饱和；底色压到 18% 免得糊住字 */
-  .banner{margin-top:12px;border-radius:var(--radius);padding:18px;font-size:22px;font-weight:700;
+    .banner{margin-top:12px;border-radius:var(--radius);padding:20px;font-size:24px;font-weight:500;
     text-align:center;background:var(--g2)}
   .banner small{display:block;font-size:13px;font-weight:400;color:var(--t2);margin-top:6px}
   .banner.ok{background:color-mix(in oklab,var(--ok) 18%,var(--g1));color:var(--ok)}
@@ -77,18 +75,17 @@
   button{min-height:56px;font-size:17px}
   .chip{min-height:56px;font-size:16px;padding:12px 18px}
   input,select{min-height:52px;font-size:17px}
-  .status{margin-top:12px;padding:12px;border-radius:var(--radius-sm);background:var(--g2);
-    font-size:14px;min-height:44px}
-  .status.ok{background:color-mix(in oklab,var(--ok) 14%,var(--g1));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ok) 45%,transparent)}
-  .status.bad{background:color-mix(in oklab,var(--bad) 14%,var(--g1));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--bad) 45%,transparent)}
+    .status{margin-top:12px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--g2);
+    font-size:14px;min-height:44px;border:1px solid var(--edge)}
+    .status.ok{background:color-mix(in oklab,var(--ok) 12%,var(--g1));border-color:color-mix(in oklab,var(--ok) 45%,transparent)}
+    .status.bad{background:color-mix(in oklab,var(--bad) 12%,var(--g1));border-color:color-mix(in oklab,var(--bad) 45%,transparent)}
   .queue{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-  .item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--radius-sm);
-    background:transparent;cursor:pointer}
-  .item:hover{background:rgba(255,255,255,.05)}
-  .item.on{background:#1d2f42;box-shadow:inset 0 0 0 1px var(--edge)}
+    .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);
+    background:transparent;border:1px solid transparent;cursor:pointer}
+    .item:hover{background:var(--g2);border-color:var(--edge)}
+    .item.on{background:var(--g2);border-color:var(--edge);box-shadow:inset 2px 0 0 var(--pri)}
   .item .score{font-variant-numeric:tabular-nums;color:var(--t2);width:52px;font-family:var(--mono);letter-spacing:0}
-  .tag{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;
-    padding:2px 6px;border-radius:2.5px}
+    .tag{font-size:12px;padding:2px 8px;border-radius:9999px}
   .tag.ng{background:color-mix(in oklab,var(--bad) 20%,transparent);color:var(--bad)}
   .tag.gray{background:color-mix(in oklab,var(--warn) 20%,transparent);color:var(--warn)}
   .tag.ok{background:color-mix(in oklab,var(--ok) 18%,transparent);color:var(--ok)}
@@ -96,16 +93,15 @@
   .kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px}
   .kv div:nth-child(odd){color:var(--t3);font-family:var(--mono);font-size:11px;
     text-transform:uppercase;letter-spacing:.06em;align-self:center}
-  dialog{background:var(--g1);color:var(--t1);border:0;border-radius:var(--radius);padding:22px;
-    width:min(640px,92vw);box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-3)}
+    dialog{background:var(--g1);color:var(--t1);border:1px solid var(--edge);
+    border-radius:var(--radius-dialog);padding:24px;width:min(640px,92vw);box-shadow:var(--shadow-3)}
   dialog::backdrop{background:rgba(11,21,27,.72);backdrop-filter:blur(2px)}
   .dialog-body{display:grid;grid-template-columns:1fr 260px;gap:16px}
   .preview{background:var(--g2);border-radius:var(--radius-sm);min-height:260px;display:flex;
     align-items:center;justify-content:center;color:var(--t3);font-size:12px;overflow:hidden}
   .preview img{max-width:100%;max-height:340px;image-rendering:pixelated}
   .reasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .reasons button{background:transparent;font-size:13px;padding:8px 12px;min-height:40px;
-    box-shadow:inset 0 0 0 1px var(--edge)}
+    .reasons button{background:transparent;font-size:13px;padding:8px 12px;min-height:40px;border:1px solid var(--edge-strong)}
   .reasons button.sel{background:var(--pri);box-shadow:none}
 </style>
 </head>

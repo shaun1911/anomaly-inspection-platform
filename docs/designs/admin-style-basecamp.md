@@ -1,5 +1,8 @@
 # 管理后台视觉：按 basecamp/DESIGN.md 重做
 
+> **已被取代（2026-12-06）**：现用 [supabase 语汇](admin-style-supabase.md)。本文保留作为历史记录，
+> 说明当时为什么这么定，以及踩过的坑（未提交时 `git checkout` 冲掉改动、第三方文件误删等）。
+
 日期：2026-12-06
 参考：`basecamp/DESIGN.md`（getdesign.md 对 basecamp.com 的第三方设计分析；文件按许可证要求保留
 `analyzedBy / source / license` 三行，**不随仓库分发**——`basecamp/` 在 `.gitignore` 里，只留在工作区当参考）

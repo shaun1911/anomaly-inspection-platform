@@ -55,3 +55,6 @@ NocodeRoi-Source-*.zip
 basecamp/
 # archify 生成过程目录（产物在 docs/diagrams/）
 .archify/
+
+# 第三方设计分析（getdesign.md），只留在工作区当参考
+supabase/
