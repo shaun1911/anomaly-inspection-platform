@@ -1031,26 +1031,9 @@ async function renderCatalog() {
     ["families", `零件 ${families.length}`],
   ];
 
-  $("view").innerHTML = `
-    <section>
-      <h2>编码与模型 <span class="pill">${codes.length} 编码 · ${models.length} 模型 · ${families.length} 零件</span></h2>
-      <div class="page-tabs">
-        ${tabs.map(([k, label]) => `<button class="page-tab ${tab === k ? "on" : ""}" data-tab="${k}">${label}</button>`).join("")}
-      </div>
-
-      ${tab === "codes" ? `
-        <div class="filterbar">
-          <input id="cat_q" value="${esc(catalogState.q)}" placeholder="搜索编码 / 零件 / 型号，回车" aria-label="搜索编码" style="max-width:280px">
-          <button class="act" id="btnNewCode">新建编码</button>
-          <button class="ghost" id="btnArchived">${showArchived ? "隐藏已归档" : "显示已归档"}</button>
-          ${pageSizeSelect("cat_ps")}
-        </div>
-        ${codesTotal === 0 ? `<div class="empty">没有匹配的编码。${catalogState.q ? "换个关键词，或" : ""}点「新建编码」。</div>` : `
-        <table><caption class="sr-only">产品编码列表</caption>
-          <thead><tr><th scope="col">编码</th><th scope="col">零件 / 型号</th><th scope="col">状态</th><th scope="col">当前模型</th><th scope="col">阶段</th><th scope="col">操作</th></tr></thead>
-          <tbody>${rows.map(c => {
-            const b = byCode[c.code];
-            return `<tr data-code="${esc(c.code)}" tabindex="0" title="点击或回车查看编码详情">
+  const codeRows = rows.map(c => {
+    const b = byCode[c.code];
+    return `<tr data-code="${esc(c.code)}" tabindex="0" title="点击或回车查看编码详情">
               <td>${esc(c.code)}</td>
               <td>${esc(c.family || "-")} / ${esc(c.part || "-")}</td>
               <td>${c.active ? "启用" : '<span class="tag disabled">停用</span>'}</td>
@@ -1061,72 +1044,79 @@ async function renderCatalog() {
                 : `<button class="ghost" data-archive="${esc(c.code)}" ${b ? "disabled title=\"先解绑再归档\"" : ""}>归档</button>`}
                 <button class="ghost" data-delcode="${esc(c.code)}">删除</button></td>
             </tr>`;
-          }).join("")}</tbody></table>
-        <div class="row" style="margin-top:10px;align-items:center">
-          <button class="ghost" id="catPrev" ${catalogState.page === 0 ? "disabled" : ""}>上一页</button>
-          <span class="muted" style="flex:1;text-align:center">第 ${catalogState.page + 1} / ${pages} 页 · 共 ${codesTotal} 条</span>
-          <button class="ghost" id="catNext" ${catalogState.page + 1 >= pages ? "disabled" : ""}>下一页</button>
-        </div>`}
-      ` : tab === "models" ? `
-        <div class="filterbar">
-          <input id="cat_mq" value="${esc(catalogState.modelQ)}" placeholder="搜索模型编码 / 名称，回车" aria-label="搜索模型" style="max-width:280px">
-          <button class="act" id="btnNewModel">新建模型</button>
-        </div>
-        ${modelRows.length === 0 ? `<div class="empty">没有匹配的模型。</div>` : `
-        <table><caption class="sr-only">模型列表</caption>
-          <thead><tr><th scope="col">ID</th><th scope="col">编码</th><th scope="col">名称</th><th scope="col">版本</th><th scope="col">操作</th></tr></thead>
-          <tbody>${modelRows.map(m => `<tr>
+  }).join("");
+
+  const modelListRows = modelRows.map(m => `<tr>
             <td>${m.id}</td><td>${esc(m.code)}</td><td>${esc(m.name || "-")}</td>
             <td>${m.versions.length ? m.versions.map(v => `<span class="tag ${v.status}">v${v.version_no} ${stageName[v.status] || v.status}</span>`).join(" ") : '<span class="muted">无版本</span>'}</td>
             <td><button class="ghost" data-delmodel="${m.id}" data-model-code="${esc(m.code)}">删除</button></td>
-          </tr>`).join("")}</tbody></table>`}
-      ` : `
-        ${families.length === 0 ? `<div class="empty">还没有零件。新建编码时填一个零件名即可自动创建。</div>` : `
-        <table><caption class="sr-only">零件</caption>
-          <thead><tr><th scope="col">零件</th><th scope="col">编码数</th><th scope="col">模型</th><th scope="col">一致性</th></tr></thead>
-          <tbody>${families.map((f, i) => {
-            const fm = famModels[i];
-            const modelsText = fm && fm.model_ids.length ? fm.model_ids.map(id => modelCodeById[id] || ("#" + id)).join(", ") : '<span class="muted">未绑定</span>';
-            return `<tr>
+          </tr>`).join("");
+
+  const familyRows = families.map((f, i) => {
+    const fm = famModels[i];
+    const modelsText = fm && fm.model_ids.length ? fm.model_ids.map(id => modelCodeById[id] || ("#" + id)).join(", ") : '<span class="muted">未绑定</span>';
+    return `<tr>
               <td>${esc(f.name)}</td><td>${f.code_count}</td><td>${modelsText}</td>
               <td>${!fm || fm.model_ids.length <= 1 ? '<span class="tag ok">一致</span>'
                 : '<span class="tag ng">分裂</span> <span class="muted">' + esc(fm.note) + "</span>"}</td>
             </tr>`;
-          }).join("")}</tbody></table>`}
+  }).join("");
+
+  $("view").innerHTML = `
+    <section>
+      <h2>编码与模型 <span class="pill">${codes.length} 编码 · ${models.length} 模型 · ${families.length} 零件</span></h2>
+      <div class="page-tabs">
+        ${tabs.map(([k, label]) => `<button class="page-tab ${tab === k ? "on" : ""}" data-tab="${k}">${label}</button>`).join("")}
+      </div>
+
+      ${tab === "codes" ? `
+        ${ui.filterBar(`
+          <input id="cat_q" value="${esc(catalogState.q)}" placeholder="搜索编码 / 零件 / 型号，回车" aria-label="搜索编码" style="max-width:280px">
+          <button class="act" id="btnNewCode">新建编码</button>
+          <button class="ghost" id="btnArchived">${showArchived ? "隐藏已归档" : "显示已归档"}</button>
+          ${pageSizeSelect("cat_ps")}`)}
+        ${codesTotal === 0 ? ui.empty(`没有匹配的编码。${catalogState.q ? "换个关键词，或" : ""}点「新建编码」。`) : `
+        ${ui.table("产品编码列表", ["编码", "零件 / 型号", "状态", "当前模型", "阶段", "操作"], codeRows)}
+        ${ui.pager("catPrev", "catNext", catalogState.page, pages, codesTotal)}`}
+      ` : tab === "models" ? `
+        ${ui.filterBar(`
+          <input id="cat_mq" value="${esc(catalogState.modelQ)}" placeholder="搜索模型编码 / 名称，回车" aria-label="搜索模型" style="max-width:280px">
+          <button class="act" id="btnNewModel">新建模型</button>`)}
+        ${modelRows.length === 0 ? ui.empty("没有匹配的模型。") : `
+        ${ui.table("模型列表", ["ID", "编码", "名称", "版本", "操作"], modelListRows)}`}
+      ` : `
+        ${families.length === 0 ? ui.empty("还没有零件。新建编码时填一个零件名即可自动创建。") : `
+        ${ui.table("零件", ["零件", "编码数", "模型", "一致性"], familyRows)}`}
         <p class="muted" style="margin-top:10px">零件在「新建编码」时自动创建；这里只做一致性核对。</p>
       `}
     </section>`;
 
-  document.querySelectorAll("[data-tab]").forEach(btn => {
+  onAll("[data-tab]", btn => {
     btn.onclick = () => { catalogState.tab = btn.dataset.tab; catalogState.page = 0; renderCatalog(); };
   });
-  document.querySelectorAll("tr[data-code]").forEach(tr => {
+  onAll("tr[data-code]", tr => {
     tr.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); tr.click(); }
     });
     tr.onclick = () => { location.hash = "#/code/" + encodeURIComponent(tr.dataset.code); };
   });
-  if ($("catPrev")) $("catPrev").onclick = () => { catalogState.page = Math.max(0, catalogState.page - 1); renderCatalog(); };
-  if ($("catNext")) $("catNext").onclick = () => { catalogState.page += 1; renderCatalog(); };
-  if ($("cat_q")) {
-    $("cat_q").addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      catalogState.q = e.target.value;
-      catalogState.page = 0;
-      renderCatalog();
-    });
-  }
-  if ($("cat_mq")) {
-    $("cat_mq").addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      catalogState.modelQ = e.target.value;
-      renderCatalog();
-    });
-  }
-  if ($("btnArchived")) $("btnArchived").onclick = () => { showArchived = !showArchived; catalogState.page = 0; renderCatalog(); };
-  if ($("cat_ps")) $("cat_ps").onchange = (e) => { setListPageSize(e.target.value); catalogState.page = 0; renderCatalog(); };
+  on("catPrev", () => { catalogState.page = Math.max(0, catalogState.page - 1); renderCatalog(); });
+  on("catNext", () => { catalogState.page += 1; renderCatalog(); });
+  on("cat_q", (e) => {
+    if (e.key !== "Enter") return;
+    catalogState.q = e.target.value;
+    catalogState.page = 0;
+    renderCatalog();
+  }, "keydown");
+  on("cat_mq", (e) => {
+    if (e.key !== "Enter") return;
+    catalogState.modelQ = e.target.value;
+    renderCatalog();
+  }, "keydown");
+  on("btnArchived", () => { showArchived = !showArchived; catalogState.page = 0; renderCatalog(); });
+  on("cat_ps", (e) => { setListPageSize(e.target.value); catalogState.page = 0; renderCatalog(); }, "change");
 
-  document.querySelectorAll("[data-archive]").forEach(btn => {
+  onAll("[data-archive]", btn => {
     btn.onclick = async (ev) => {
       ev.stopPropagation();
       if (!confirm(`归档 ${btn.dataset.archive}？归档后从列表与选择器消失，历史保留。`)) return;
@@ -1134,41 +1124,37 @@ async function renderCatalog() {
       catch (e) { toast(e.message, true); }
     };
   });
-  document.querySelectorAll("[data-restore]").forEach(btn => {
+  onAll("[data-restore]", btn => {
     btn.onclick = async (ev) => {
       ev.stopPropagation();
       try { await post(`/api/codes/${encodeURIComponent(btn.dataset.restore)}/restore`, {}); toast("已恢复"); renderCatalog(); }
       catch (e) { toast(e.message, true); }
     };
   });
-  document.querySelectorAll("[data-delcode]").forEach(btn => {
+  onAll("[data-delcode]", btn => {
     btn.onclick = async (ev) => {
       ev.stopPropagation();
       const code = btn.dataset.delcode;
       if (await hardDelete(`/api/codes/${encodeURIComponent(code)}`, code)) renderCatalog();
     };
   });
-  document.querySelectorAll("[data-delmodel]").forEach(btn => {
+  onAll("[data-delmodel]", btn => {
     btn.onclick = async () => {
       const code = btn.dataset.modelCode;
       if (await hardDelete(`/api/models/${btn.dataset.delmodel}`, code)) renderCatalog();
     };
   });
 
-  if ($("btnNewCode")) {
-    $("btnNewCode").onclick = () => {
-      $("familyList").innerHTML = families.map(f => `<option value="${esc(f.name)}">`).join("");
-      $("nc_code").value = ""; $("nc_family").value = ""; $("nc_part").value = "";
-      $("codeDlg").showModal();
-    };
-  }
-  if ($("btnNewModel")) {
-    $("btnNewModel").onclick = () => {
-      $("nm_code").value = ""; $("nm_name").value = "";
-      $("modelDlg").showModal();
-    };
-  }
-  $("codeSave").onclick = async () => {
+  on("btnNewCode", () => {
+    $("familyList").innerHTML = families.map(f => `<option value="${esc(f.name)}">`).join("");
+    $("nc_code").value = ""; $("nc_family").value = ""; $("nc_part").value = "";
+    $("codeDlg").showModal();
+  });
+  on("btnNewModel", () => {
+    $("nm_code").value = ""; $("nm_name").value = "";
+    $("modelDlg").showModal();
+  });
+  on("codeSave", async () => {
     if (!need($("nc_code"), "编码") || !need($("nc_family"), "零件")) return;
     try {
       await post("/api/codes", {
@@ -1181,8 +1167,8 @@ async function renderCatalog() {
       catalogState.tab = "codes";
       renderCatalog();
     } catch (e) { toast(e.message, true); }
-  };
-  $("modelSave").onclick = async () => {
+  });
+  on("modelSave", async () => {
     if (!need($("nm_code"), "模型编码")) return;
     try {
       await post("/api/models", {code: $("nm_code").value.trim(), name: $("nm_name").value || null});
@@ -1191,7 +1177,7 @@ async function renderCatalog() {
       catalogState.tab = "models";
       renderCatalog();
     } catch (e) { toast(e.message, true); }
-  };
+  });
 }
 
 let codeState = { code: "", tab: "overview" };
