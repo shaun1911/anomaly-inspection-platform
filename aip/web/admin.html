@@ -591,9 +591,9 @@ const ui = {
   filterBar(children) {
     return `<div class="filterbar">${children}</div>`;
   },
-  /** 分页条：page 从 0 开始（"第 n / m 页 · 共 k 条"）。 */
-  pager(prevId, nextId, page, pages, total) {
-    return `<div class="row" style="margin-top:10px;align-items:center">`
+  /** 分页条：page 从 0 开始（"第 n / m 页 · 共 k 条"）；gap 是上边距，个别页面用 12px。 */
+  pager(prevId, nextId, page, pages, total, gap = 10) {
+    return `<div class="row" style="margin-top:${gap}px;align-items:center">`
       + `<button class="ghost" id="${prevId}" ${page === 0 ? "disabled" : ""}>上一页</button>`
       + `<span class="muted" style="flex:1;text-align:center">第 ${page + 1} / ${pages} 页 · 共 ${total} 条</span>`
       + `<button class="ghost" id="${nextId}" ${page + 1 >= pages ? "disabled" : ""}>下一页</button>`
@@ -601,14 +601,15 @@ const ui = {
   },
 };
 
-/** 安全挂点击：元素不在时留日志，而不是抛 "Cannot set properties of null"。 */
-function on(id, handler) {
+/** 安全挂事件：元素不在时留日志，而不是抛 "Cannot set properties of null"。 */
+function on(id, handler, type = "click") {
   const el = $(id);
   if (!el) {
     console.warn(`[admin] 缺少元素 #${id}，事件未绑定`);
     return null;
   }
-  el.onclick = handler;
+  if (type === "click") el.onclick = handler;
+  else el.addEventListener(type, handler);
   return el;
 }
 
@@ -748,22 +749,20 @@ async function renderWorkbench() {
       <h2 style="margin-top:16px">模型加载情况
         <span class="pill">${modelCache.items.length} / ${modelCache.max} 常驻 · 空闲 ${modelCache.ttl_minutes} 分钟回收</span></h2>
       <p class="muted" style="margin:0 0 10px">${esc(metrics.models.note)}（预测器：${esc(metrics.models.predictor)}）</p>
-      ${modelCache.items.length === 0 ? `<div class="empty">当前没有常驻模型。扫码换型/推图时按需加载，空闲后自动释放。</div>` : `
-      <table><caption class="sr-only">已加载模型</caption>
-        <thead><tr><th scope="col">模型</th><th scope="col">版本</th><th scope="col">引用站位</th>
-          <th scope="col">空闲</th><th scope="col">来源</th><th scope="col">操作</th></tr></thead>
-        <tbody>${modelCache.items.map(e => `<tr>
+      ${modelCache.items.length === 0 ? ui.empty("当前没有常驻模型。扫码换型/推图时按需加载，空闲后自动释放。") : `
+      ${ui.table("已加载模型", ["模型", "版本", "引用站位", "空闲", "来源", "操作"],
+        modelCache.items.map(e => `<tr>
           <td>${esc(e.model_code)}</td><td>v${e.version_no}</td>
           <td>${e.stations.length ? esc(e.stations.join("、")) : '<span class="muted">无引用</span>'}</td>
           <td class="muted">${e.idle_s} 秒</td>
           <td>${e.fake ? '<span class="tag gray">假预测器</span>' : '<span class="tag ok">ONNX</span>'}</td>
           <td><button class="ghost" data-unload="${esc(e.key)}" data-label="${esc(e.model_code)} v${e.version_no}">卸载</button></td>
-        </tr>`).join("")}</tbody></table>`}
+        </tr>`).join(""))}`}
     </section>
 
     <section>
       <h2>需要处理的 <span class="pill">${active.length} 类 / ${todos.reduce((n,t)=>n+t.count,0)} 项</span></h2>
-      ${active.length === 0 ? `<div class="empty">今天没有待办。<b>下一步</b>：去「新建向导」建一条新产品线，或去「判例库」补充样本。</div>` : `
+      ${active.length === 0 ? ui.empty("今天没有待办。<b>下一步</b>：去「新建向导」建一条新产品线，或去「判例库」补充样本。") : `
       <div class="todo-grid">
         ${active.map(t => `
           <a class="todo-card ${t.tone}" href="${t.href}">
@@ -779,10 +778,10 @@ async function renderWorkbench() {
       ${audit.length ? `<div class="timeline">${audit.map(a => `
         <div class="tl"><time>${fmtTime(a.created_at)}</time><span class="kind">${esc(actionLabel(a.action))}</span>
         <span>${esc(a.actor)} · ${esc(a.entity)}${a.entity_id ? " #" + esc(a.entity_id) : ""}</span></div>`).join("")}</div>`
-        : `<div class="empty">还没有记录。改阈值、换绑定、发布版本都会出现在这里。</div>`}
+        : ui.empty("还没有记录。改阈值、换绑定、发布版本都会出现在这里。")}
     </section>`;
 
-  document.querySelectorAll("[data-unload]").forEach(btn => {
+  onAll("[data-unload]", btn => {
     btn.onclick = async () => {
       if (!confirm(`卸载 ${btn.dataset.label}？\n\n若有站位正在使用会被拒绝；强制卸载会中断该站位的下一次请求（会自动重载）。`)) return;
       try {
@@ -2837,15 +2836,14 @@ async function renderSystem() {
 
     <section>
       <h2>站位 <span class="pill">${stations.length}</span></h2>
-      ${stations.length === 0 ? `<div class="empty">还没有站位上报过心跳。工位面板换型后会出现在这里。</div>` : `
-      <table><caption class="sr-only">站位</caption>
-        <thead><tr><th scope="col">站位</th><th scope="col">健康</th><th scope="col">最后心跳</th><th scope="col">配置版本</th></tr></thead>
-        <tbody>${stations.map(s => `<tr>
+      ${stations.length === 0 ? ui.empty("还没有站位上报过心跳。工位面板换型后会出现在这里。") : `
+      ${ui.table("站位", ["站位", "健康", "最后心跳", "配置版本"],
+        stations.map(s => `<tr>
           <td>${esc(s.name)}</td>
           <td>${s.health === "ok" ? '<span class="tag ok">正常</span>' : '<span class="tag gray">' + esc(s.health) + "</span>"}</td>
           <td class="muted">${fmtTime(s.last_seen_at)}</td>
           <td class="muted">${esc(s.last_config_rev || "-")}</td>
-        </tr>`).join("")}</tbody></table>`}
+        </tr>`).join(""))}`}
     </section>
 
     <section>
@@ -2866,7 +2864,7 @@ async function renderSystem() {
           <button class="ghost" id="btnImportAudit">导入归档</button>
           <button class="ghost" id="btnArchiveAudit">归档 180 天前</button>
         </span></h2>
-      <div class="filterbar">
+      ${ui.filterBar(`
         <select id="sys_action" style="max-width:220px">
           <option value="">全部动作</option>
           ${Object.keys(ACTIONS).map(k => `<option value="${k}" ${systemState.auditAction === k ? "selected" : ""}>${esc(actionLabel(k))}</option>`).join("")}
@@ -2876,22 +2874,16 @@ async function renderSystem() {
         <input id="sys_until" type="datetime-local" value="${esc(systemState.auditUntil)}" title="结束时间（UTC）" style="max-width:210px">
         <span class="muted" title="时间按 UTC 存储与比较">UTC</span>
         <button class="ghost" id="sys_reset">重置</button>
-        ${pageSizeSelect("sys_ps")}
-      </div>
-      ${audit.length === 0 ? `<div class="empty">${systemState.auditAction || systemState.auditActor ? "当前筛选下没有记录。" : "还没有审计记录。"}</div>` : `
-      <table><caption class="sr-only">审计</caption>
-        <thead><tr><th scope="col">时间</th><th scope="col">动作</th><th scope="col">操作人</th><th scope="col">对象</th></tr></thead>
-        <tbody>${audit.map(a => `<tr>
+        ${pageSizeSelect("sys_ps")}`)}
+      ${audit.length === 0 ? ui.empty(systemState.auditAction || systemState.auditActor ? "当前筛选下没有记录。" : "还没有审计记录。") : `
+      ${ui.table("审计", ["时间", "动作", "操作人", "对象"],
+        audit.map(a => `<tr>
           <td class="muted">${fmtTime(a.created_at)}</td>
           <td>${esc(actionLabel(a.action))}</td>
           <td>${esc(a.actor)}</td>
           <td class="muted">${esc(a.entity)}${a.entity_id ? " #" + esc(a.entity_id) : ""}</td>
-        </tr>`).join("")}</tbody></table>
-      <div class="row" style="margin-top:12px;align-items:center">
-        <button class="ghost" id="auditPrev" ${systemState.auditPage === 0 ? "disabled" : ""}>上一页</button>
-        <span class="muted" style="flex:1;text-align:center">第 ${systemState.auditPage + 1} / ${auditPages} 页 · 共 ${auditTotal} 条</span>
-        <button class="ghost" id="auditNext" ${systemState.auditPage + 1 >= auditPages ? "disabled" : ""}>下一页</button>
-      </div>`}
+        </tr>`).join(""))}
+      ${ui.pager("auditPrev", "auditNext", systemState.auditPage, auditPages, auditTotal, 12)}`}
     </section>`;
 
   const applyAudit = () => {
@@ -3187,6 +3179,20 @@ async function renderDatasets() {
   if (datasetState.page >= pages) datasetState.page = pages - 1;
   const rows = shown.slice(datasetState.page * pageSize, (datasetState.page + 1) * pageSize);
 
+  const body = rows.map(d => `<tr>
+          <td>${d.id}</td><td>${esc(d.name)}</td><td>${esc(d.family || "-")}</td><td>${esc(d.model_code)}</td>
+          <td>${d.count} <span class="muted">（${d.ok_count}/${d.ng_count}）</span></td>
+          <td>${d.val_ok + d.val_ng} <span class="muted">（${d.val_ok}/${d.val_ng}）</span></td>
+          <td>${d.status === "frozen" ? '<span class="tag ok">已冻结</span>' : '<span class="tag candidate">草稿</span>'}</td>
+          <td class="muted">${d.checksum ? d.checksum.slice(0, 12) + "…" : "-"}</td>
+          <td>
+            <button class="ghost" data-detail="${d.id}">明细</button>
+            <a class="ghost" href="/api/datasets/${d.id}/export.csv">导出</a>
+            ${d.status === "frozen" ? `<button class="ghost" data-audit="${d.id}">核对</button><a class="ghost" href="#/training">去训练</a>` : ""}
+            ${d.status === "draft" ? `<button class="ghost" data-freeze="${d.id}">冻结</button><a class="ghost" href="#/cases">去加判例</a>` : ""}
+          </td>
+        </tr>`).join("");
+
   $("view").innerHTML = `
     <section>
       <h2>数据集 <span class="pill">${shown.length} / ${datasets.length}</span>
@@ -3198,7 +3204,7 @@ async function renderDatasets() {
         数据集是训练集快照：<b>判例库勾选 → 加入数据集 → 冻结 → 训练时选择</b>。
         草稿可改；冻结后成员锁定，校验和保证“这版模型用了哪些数据”可复现。
       </p>
-      <div class="filterbar">
+      ${ui.filterBar(`
         <input id="ds_q" value="${esc(datasetState.q)}" placeholder="搜索名称，回车筛选" style="max-width:200px">
         <select id="ds_family" style="max-width:160px">
           <option value="">全部零件</option>
@@ -3212,51 +3218,30 @@ async function renderDatasets() {
           <option value="">全部状态</option>
           <option value="frozen" ${datasetState.status === "frozen" ? "selected" : ""}>已冻结</option>
           <option value="draft" ${datasetState.status === "draft" ? "selected" : ""}>草稿</option>
-        </select>
-      </div>
-      ${shown.length === 0 ? `<div class="empty">${datasets.length ? "当前筛选下没有数据集。" : "还没有数据集。"}<b>怎么做</b>：判例库勾选判例 → 加入数据集 → 冻结 → 训练时选择它。</div>` : `
-      <table><caption class="sr-only">数据集列表</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">名称</th><th scope="col">零件</th><th scope="col">模型</th>
-          <th scope="col">样本（OK/NG）</th><th scope="col">验证（OK/NG）</th>
-          <th scope="col">状态</th><th scope="col">校验和</th><th scope="col">操作</th></tr></thead>
-        <tbody>${rows.map(d => `<tr>
-          <td>${d.id}</td><td>${esc(d.name)}</td><td>${esc(d.family || "-")}</td><td>${esc(d.model_code)}</td>
-          <td>${d.count} <span class="muted">（${d.ok_count}/${d.ng_count}）</span></td>
-          <td>${d.val_ok + d.val_ng} <span class="muted">（${d.val_ok}/${d.val_ng}）</span></td>
-          <td>${d.status === "frozen" ? '<span class="tag ok">已冻结</span>' : '<span class="tag candidate">草稿</span>'}</td>
-          <td class="muted">${d.checksum ? d.checksum.slice(0, 12) + "…" : "-"}</td>
-          <td>
-            <button class="ghost" data-detail="${d.id}">明细</button>
-            <a class="ghost" href="/api/datasets/${d.id}/export.csv">导出</a>
-            ${d.status === "frozen" ? `<button class="ghost" data-audit="${d.id}">核对</button><a class="ghost" href="#/training">去训练</a>` : ""}
-            ${d.status === "draft" ? `<button class="ghost" data-freeze="${d.id}">冻结</button><a class="ghost" href="#/cases">去加判例</a>` : ""}
-          </td>
-        </tr>`).join("")}</tbody></table>
-      <div class="row" style="margin-top:10px;align-items:center">
-        <button class="ghost" id="dsPrev" ${datasetState.page === 0 ? "disabled" : ""}>上一页</button>
-        <span class="muted" style="flex:1;text-align:center">第 ${datasetState.page + 1} / ${pages} 页 · 共 ${shown.length} 条</span>
-        <button class="ghost" id="dsNext" ${datasetState.page + 1 >= pages ? "disabled" : ""}>下一页</button>
-      </div>`}
+        </select>`)}
+      ${shown.length === 0 ? ui.empty(`${datasets.length ? "当前筛选下没有数据集。" : "还没有数据集。"}<b>怎么做</b>：判例库勾选判例 → 加入数据集 → 冻结 → 训练时选择它。`) : `
+      ${ui.table("数据集列表", ["#", "名称", "零件", "模型", "样本（OK/NG）", "验证（OK/NG）", "状态", "校验和", "操作"], body)}
+      ${ui.pager("dsPrev", "dsNext", datasetState.page, pages, shown.length)}`}
     </section>`;
 
   const applyFilter = (fn) => { fn(); datasetState.page = 0; renderDatasets(); };
-  $("ds_q").addEventListener("keydown", (e) => {
+  on("ds_q", (e) => {
     if (e.key !== "Enter") return;
     applyFilter(() => { datasetState.q = e.target.value; });
-  });
-  $("ds_family").onchange = (e) => applyFilter(() => { datasetState.family = e.target.value; });
-  $("ds_model").onchange = (e) => applyFilter(() => { datasetState.model = e.target.value; });
-  $("ds_status").onchange = (e) => applyFilter(() => { datasetState.status = e.target.value; });
-  $("ds_ps").onchange = (e) => { setListPageSize(e.target.value); datasetState.page = 0; renderDatasets(); };
-  if ($("dsPrev")) $("dsPrev").onclick = () => { datasetState.page = Math.max(0, datasetState.page - 1); renderDatasets(); };
-  if ($("dsNext")) $("dsNext").onclick = () => { datasetState.page += 1; renderDatasets(); };
+  }, "keydown");
+  on("ds_family", (e) => applyFilter(() => { datasetState.family = e.target.value; }), "change");
+  on("ds_model", (e) => applyFilter(() => { datasetState.model = e.target.value; }), "change");
+  on("ds_status", (e) => applyFilter(() => { datasetState.status = e.target.value; }), "change");
+  on("ds_ps", (e) => { setListPageSize(e.target.value); datasetState.page = 0; renderDatasets(); }, "change");
+  on("dsPrev", () => { datasetState.page = Math.max(0, datasetState.page - 1); renderDatasets(); });
+  on("dsNext", () => { datasetState.page += 1; renderDatasets(); });
 
-  $("btnNewDataset").onclick = () => {
+  on("btnNewDataset", () => {
     $("nds_model").innerHTML = models.map(m => `<option value="${m.id}">${esc(m.code)} ${esc(m.name || "")}</option>`).join("");
     $("nds_name").value = "";
     $("dsNewDlg").showModal();
-  };
-  $("ndsSave").onclick = async () => {
+  });
+  on("ndsSave", async () => {
     if (!need($("nds_name"), "数据集名称")) return;
     try {
       await post("/api/datasets", {model_id: Number($("nds_model").value), name: $("nds_name").value.trim()});
@@ -3264,9 +3249,9 @@ async function renderDatasets() {
       toast("数据集已创建，去判例库勾选加入");
       renderDatasets();
     } catch (e) { toast(e.message, true); }
-  };
+  });
 
-  document.querySelectorAll("[data-detail]").forEach(btn => {
+  onAll("[data-detail]", btn => {
     btn.onclick = async () => {
       try {
         const d = await api(`/api/datasets/${btn.dataset.detail}`);
@@ -3282,11 +3267,11 @@ async function renderDatasets() {
       } catch (e) { toast(e.message, true); }
     };
   });
-  $("dsdQ").oninput = (e) => { ddState.q = e.target.value; ddState.page = 0; renderDatasetDetail(); };
-  $("dsdPrev").onclick = () => { ddState.page = Math.max(0, ddState.page - 1); renderDatasetDetail(); };
-  $("dsdNext").onclick = () => { ddState.page += 1; renderDatasetDetail(); };
+  on("dsdQ", (e) => { ddState.q = e.target.value; ddState.page = 0; renderDatasetDetail(); }, "input");
+  on("dsdPrev", () => { ddState.page = Math.max(0, ddState.page - 1); renderDatasetDetail(); });
+  on("dsdNext", () => { ddState.page += 1; renderDatasetDetail(); });
 
-  document.querySelectorAll("[data-audit]").forEach(btn => {
+  onAll("[data-audit]", btn => {
     btn.onclick = async () => {
       try {
         const a = await api(`/api/datasets/${btn.dataset.audit}/audit`);
@@ -3304,7 +3289,7 @@ async function renderDatasets() {
     };
   });
 
-  document.querySelectorAll("[data-freeze]").forEach(btn => {
+  onAll("[data-freeze]", btn => {
     btn.onclick = async () => {
       if (!confirm("冻结后成员不可再改，确认？")) return;
       try {
@@ -3323,25 +3308,7 @@ async function renderBlind() {
     (blindState.status ? b.status === blindState.status : true) &&
     (q ? String(b.week).toLowerCase().includes(q) : true)
   );
-  $("view").innerHTML = `
-    <section>
-      <h2>抽检批次 <span class="pill">${shown.length} / ${batches.length}</span></h2>
-      <p class="muted" style="margin:0 0 12px">
-        盲判：抽样时不显示系统结论，判完才揭盲。关批需质量 / 产线 / 技术三方签字。
-      </p>
-      <div class="filterbar">
-        <input id="bl_q" value="${esc(blindState.q)}" placeholder="搜索周次，回车筛选" style="max-width:220px">
-        <select id="bl_status" style="max-width:160px">
-          <option value="">全部状态</option>
-          <option value="open" ${blindState.status === "open" ? "selected" : ""}>进行中</option>
-          <option value="closed" ${blindState.status === "closed" ? "selected" : ""}>已关批</option>
-        </select>
-      </div>
-      ${shown.length === 0 ? `<div class="empty">${batches.length ? "当前筛选下没有抽检批次。" : "还没有抽检批次。"}<b>怎么做</b>：在下方建一个，逐件盲判后关批。</div>` : `
-      <table><caption class="sr-only">抽检批次</caption>
-        <thead><tr><th scope="col">周次</th><th scope="col">进度</th><th scope="col">状态</th>
-          <th scope="col">召回</th><th scope="col">过杀率</th><th scope="col">签字</th><th scope="col">操作</th></tr></thead>
-        <tbody>${shown.map(b => `<tr>
+  const body = shown.map(b => `<tr>
           <td>${esc(b.week)}</td>
           <td>${b.judged} / ${b.total}</td>
           <td>${b.status === "closed" ? '<span class="tag ok">已关批</span>' : '<span class="tag candidate">进行中</span>'}</td>
@@ -3349,7 +3316,23 @@ async function renderBlind() {
           <td>${b.metrics && b.metrics.overkill_rate != null ? (b.metrics.overkill_rate * 100).toFixed(1) + "%" : "-"}</td>
           <td class="muted">${b.signed_quality ? esc(b.signed_quality) + " / " + esc(b.signed_line) + " / " + esc(b.signed_tech) : "-"}</td>
           <td><a class="ghost" href="#/blind/${b.id}">${b.status === "closed" ? "看指标" : "继续判"}</a></td>
-        </tr>`).join("")}</tbody></table>`}
+        </tr>`).join("");
+
+  $("view").innerHTML = `
+    <section>
+      <h2>抽检批次 <span class="pill">${shown.length} / ${batches.length}</span></h2>
+      <p class="muted" style="margin:0 0 12px">
+        盲判：抽样时不显示系统结论，判完才揭盲。关批需质量 / 产线 / 技术三方签字。
+      </p>
+      ${ui.filterBar(`
+        <input id="bl_q" value="${esc(blindState.q)}" placeholder="搜索周次，回车筛选" style="max-width:220px">
+        <select id="bl_status" style="max-width:160px">
+          <option value="">全部状态</option>
+          <option value="open" ${blindState.status === "open" ? "selected" : ""}>进行中</option>
+          <option value="closed" ${blindState.status === "closed" ? "selected" : ""}>已关批</option>
+        </select>`)}
+      ${shown.length === 0 ? ui.empty(`${batches.length ? "当前筛选下没有抽检批次。" : "还没有抽检批次。"}<b>怎么做</b>：在下方建一个，逐件盲判后关批。`) : `
+      ${ui.table("抽检批次", ["周次", "进度", "状态", "召回", "过杀率", "签字", "操作"], body)}`}
     </section>
 
     <section>
@@ -3366,14 +3349,14 @@ async function renderBlind() {
       </div>
     </section>`;
 
-  $("bl_q").addEventListener("keydown", (e) => {
+  on("bl_q", (e) => {
     if (e.key !== "Enter") return;
     blindState.q = e.target.value;
     renderBlind();
-  });
-  $("bl_status").onchange = (e) => { blindState.status = e.target.value; renderBlind(); };
+  }, "keydown");
+  on("bl_status", (e) => { blindState.status = e.target.value; renderBlind(); }, "change");
 
-  $("btnBlind").onclick = async () => {
+  on("btnBlind", async () => {
     if (!need($("bl_week"), "周次")) return;
     try {
       const r = await post("/api/blind/batches", {
@@ -3385,7 +3368,7 @@ async function renderBlind() {
       toast(`已抽 ${r.sampled} 件`);
       location.hash = "#/blind/" + r.id;
     } catch (e) { toast(e.message, true); }
-  };
+  });
 }
 
 async function renderBlindBatch(id) {
@@ -3437,7 +3420,7 @@ async function renderBlindBatch(id) {
             <span class="muted" id="blindRefHint" style="font-size:12px">OK/NG 判例对照，不含本件系统结论</span>
           </div>
           <div id="blindRefs" class="ref-strip blind-refs" hidden></div>` : `
-          <div class="empty">全部判完，可以关批（需三方签字）。</div>
+          ${ui.empty("全部判完，可以关批（需三方签字）。")}
           <div class="form" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
             <div><label for="signQ">质量签字</label><input id="signQ" placeholder="姓名"></div>
             <div><label for="signL">产线签字</label><input id="signL" placeholder="姓名"></div>
@@ -3450,10 +3433,9 @@ async function renderBlindBatch(id) {
     </section>` : `
     <section>
       <h2>逐件对照（关批后揭盲）</h2>
-      <table><caption class="sr-only">抽样明细</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">件号</th><th scope="col">人判</th><th scope="col">系统</th></tr></thead>
-        <tbody>${b.items.map(i => `<tr><td>${i.id}</td><td>${esc(i.part_no || "-")}</td>
-          <td>${tag(i.human_label)}</td><td>${tag(i.system_label)}</td></tr>`).join("")}</tbody></table>
+      ${ui.table("抽样明细", ["#", "件号", "人判", "系统"],
+        b.items.map(i => `<tr><td>${i.id}</td><td>${esc(i.part_no || "-")}</td>
+          <td>${tag(i.human_label)}</td><td>${tag(i.system_label)}</td></tr>`).join(""))}
     </section>`}
   `;
 
@@ -3610,10 +3592,9 @@ async function renderTraining() {
             ${models.map(m => `<option value="${esc(m.code)}" ${trainingState.jobModel === m.code ? "selected" : ""}>${esc(m.code)}</option>`).join("")}
           </select>
         </span></h2>
-      ${shownJobs.length === 0 ? `<div class="empty">${jobs.length ? "当前筛选下没有训练任务。" : "还没有训练任务。"}<b>下一步</b>：在上方选一个模型开始第一次训练。</div>` : `
-      <table><caption class="sr-only">训练任务</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">模型</th><th scope="col">数据集</th><th scope="col">状态</th><th scope="col">召回</th><th scope="col">过杀</th><th scope="col">样本</th><th scope="col">完成时间</th></tr></thead>
-        <tbody>${jobRows.map(j => `<tr>
+      ${shownJobs.length === 0 ? ui.empty(`${jobs.length ? "当前筛选下没有训练任务。" : "还没有训练任务。"}<b>下一步</b>：在上方选一个模型开始第一次训练。`) : `
+      ${ui.table("训练任务", ["#", "模型", "数据集", "状态", "召回", "过杀", "样本", "完成时间"],
+        jobRows.map(j => `<tr>
           <td>${j.id}</td><td>${esc(j.model_code)}</td>
           <td class="muted">${j.dataset_id ? "#" + j.dataset_id + " " + esc(j.dataset_name || "") : "-"}</td>
           <td title="${j.metrics && j.metrics.error ? esc(j.metrics.error) : ""}"><span class="tag ${j.status === "succeeded" ? "ok" : j.status === "failed" ? "ng" : "gray"}">${esc(stLabel(j.status))}</span>${j.metrics && j.metrics.error ? ' <span class="muted" style="font-size:11px">失败，悬停看原因</span>' : ""}</td>
@@ -3621,12 +3602,8 @@ async function renderTraining() {
           <td>${j.metrics ? (j.metrics.overkill * 100).toFixed(1) + "%" : "-"}</td>
           <td>${j.metrics ? j.metrics.train_samples : "-"}</td>
           <td class="muted">${fmtTime(j.finished_at)}</td>
-        </tr>`).join("")}</tbody></table>
-      <div class="row" style="margin-top:10px;align-items:center">
-        <button class="ghost" id="trJobPrev" ${trainingState.jobPage === 0 ? "disabled" : ""}>上一页</button>
-        <span class="muted" style="flex:1;text-align:center">第 ${trainingState.jobPage + 1} / ${jobPages} 页 · 共 ${shownJobs.length} 条</span>
-        <button class="ghost" id="trJobNext" ${trainingState.jobPage + 1 >= jobPages ? "disabled" : ""}>下一页</button>
-      </div>`}
+        </tr>`).join(""))}
+      ${ui.pager("trJobPrev", "trJobNext", trainingState.jobPage, jobPages, shownJobs.length)}`}
     </section>`;
 
   const modelsSection = `
@@ -3639,7 +3616,7 @@ async function renderTraining() {
             ${families.map(f => `<option value="${esc(f)}" ${trainingState.family === f ? "selected" : ""}>${esc(f)}</option>`).join("")}
           </select>
         </span></h2>
-      ${models.length === 0 ? `<div class="empty">还没有模型。</div>` : (shownModels.length === 0 ? `<div class="empty">没有匹配的模型。</div>` : modelRows.map(m => {
+      ${models.length === 0 ? ui.empty("还没有模型。") : (shownModels.length === 0 ? ui.empty("没有匹配的模型。") : modelRows.map(m => {
         const assist = m.versions.find(v => v.status === "assist");
         const candidate = m.versions.find(v => v.status === "candidate");
         return `
@@ -3654,10 +3631,8 @@ async function renderTraining() {
             </span>
           </div>
           ${m.versions.length === 0 ? '<div class="muted">还没有版本</div>' : `
-          <div class="table-wrap"><table><caption class="sr-only">${esc(m.code)} 的版本</caption>
-            <thead><tr><th scope="col">版本</th><th scope="col">数据集</th><th scope="col">ONNX</th><th scope="col">召回</th>
-              <th scope="col">过杀</th><th scope="col">创建时间</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
-            <tbody>${versionRows(m)}</tbody></table></div>`}
+          <div class="table-wrap">${ui.table(esc(m.code) + " 的版本",
+            ["版本", "数据集", "ONNX", "召回", "过杀", "创建时间", "状态", "操作"], versionRows(m))}</div>`}
         </div>`;
       }).join("") + `<div class="row" style="margin-top:10px;align-items:center">
         <button class="ghost" id="trModelPrev" ${trainingState.modelPage === 0 ? "disabled" : ""}>上一页</button>
